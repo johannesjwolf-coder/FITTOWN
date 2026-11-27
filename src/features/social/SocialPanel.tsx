@@ -18,7 +18,7 @@ import { useOnlineStore } from '../../stores/onlineStore';
 import { useUiStore } from '../../stores/uiStore';
 import { displayName, formatDateTime, MAP_LABELS, STATUS_LABELS, titleName } from '../online/format';
 import { ErrorBlock, LoadingBlock, OnlineGate } from '../online/OnlineGate';
-import { runAction, useRemote } from '../online/useRemote';
+import { runAction, runOk, useRemote } from '../online/useRemote';
 import { useSocialDialogs } from './dialogs';
 import { CHALLENGE_METRICS } from './SocialDialogs';
 import { addFriend, blockConfirm, cancelRequest, inviteToActivity, removeFriendConfirm, respondRequest, unblock } from './playerActions';
@@ -27,12 +27,15 @@ type SocialTab = 'friends' | 'requests' | 'search' | 'here' | 'challenges' | 'bl
 
 function FriendActions({ f }: { f: PlayerSummary }) {
   const [open, setOpen] = useState(false);
-  const inRoom = useOnlineStore((s) => Boolean(s.room));
+  const myRoom = useOnlineStore((s) => s.room?.roomId ?? null);
+  const inRoom = Boolean(myRoom);
   const online = Boolean(f.presence?.online);
   const name = displayName(f);
+  const sameWorld = Boolean(myRoom && f.presence?.room_id === myRoom);
   return (
     <div className="friend-actions">
-      {online && f.presence?.room_id && (
+      {sameWorld && <span className="tag tag-friend">In deiner Welt</span>}
+      {online && f.presence?.room_id && !sameWorld && (
         <Button size="sm" variant="success" icon="globe" title="In dieselbe Welt wechseln" onClick={() => void joinFriendWorld(f.id)}>
           Beitreten
         </Button>
@@ -42,7 +45,7 @@ function FriendActions({ f }: { f: PlayerSummary }) {
       </Button>
       {open && (
         <div className="friend-more">
-          {inRoom && (
+          {inRoom && !sameWorld && (
             <Button size="sm" icon="globe" onClick={() => void inviteToWorld(f.id)}>
               In meine Welt einladen
             </Button>
@@ -331,10 +334,10 @@ function ChallengesTab() {
             <div className="button-row">
               {c.status === 'pending' && !mine && (
                 <>
-                  <Button size="sm" variant="success" onClick={async () => (await runAction(() => api.respondFriendChallenge(c.id, true), 'Challenge angenommen!')) && void res.reload()}>
+                  <Button size="sm" variant="success" onClick={async () => (await runOk(() => api.respondFriendChallenge(c.id, true), 'Challenge angenommen!')) && void res.reload()}>
                     Annehmen
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={async () => (await runAction(() => api.respondFriendChallenge(c.id, false))) !== null && void res.reload()}>
+                  <Button size="sm" variant="ghost" onClick={async () => (await runOk(() => api.respondFriendChallenge(c.id, false))) && void res.reload()}>
                     Ablehnen
                   </Button>
                 </>

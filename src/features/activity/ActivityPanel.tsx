@@ -17,7 +17,7 @@ import { useOnlineStore } from '../../stores/onlineStore';
 import { useUiStore } from '../../stores/uiStore';
 import { displayName, formatDuration } from '../online/format';
 import { ErrorBlock, LoadingBlock, OnlineGate } from '../online/OnlineGate';
-import { runAction, useRemote } from '../online/useRemote';
+import { runOk, useRemote } from '../online/useRemote';
 
 export const ACTIVITY_INFO: Record<ActivityKind, { icon: string; label: string; text: string }> = {
   training: { icon: 'dumbbell', label: 'Gemeinsam trainieren', text: 'Sammelt zusammen erfolgreiche Sätze an den Geräten im Fitnessstudio.' },
@@ -53,7 +53,7 @@ export function ActivityInvite({ activity, compact }: { activity: SharedActivity
           className="chip"
           disabled={sent.includes(f.id)}
           onClick={async () => {
-            if ((await runAction(() => api.sendInvitation(f.id, activity.kind, { activity_id: activity.id }), `${displayName(f)} eingeladen.`)) !== null) setSent((s) => [...s, f.id]);
+            if ((await runOk(() => api.sendInvitation(f.id, activity.kind, { activity_id: activity.id }), `${displayName(f)} eingeladen.`))) setSent((s) => [...s, f.id]);
           }}
         >
           <Icon id="friend_add" size={14} /> {displayName(f)}
@@ -115,7 +115,7 @@ function ActivityView({ a, joined }: { a: SharedActivity; joined: boolean }) {
       </div>
 
       {a.status === 'lobby' && (
-        <p className="small locked-note">
+        <p className="small info-note">
           <Icon id="clock" size={16} /> {isHost ? 'Lade Freunde ein und starte, sobald alle da sind.' : 'Warte, bis der Gastgeber startet.'} Erst nach dem Start zählen eure Leistungen.
         </p>
       )}

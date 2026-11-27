@@ -58,3 +58,15 @@ export async function runAction<T>(fn: () => Promise<T>, success?: string): Prom
     return null;
   }
 }
+
+/** Wie runAction, meldet aber nur Erfolg/Misserfolg – für RPCs ohne Rückgabewert (void → null). */
+export async function runOk(fn: () => Promise<unknown>, success?: string): Promise<boolean> {
+  try {
+    await fn();
+    if (success) useUiStore.getState().toast(success, 'success');
+    return true;
+  } catch (e) {
+    useUiStore.getState().toast(errorMessage(e), 'error');
+    return false;
+  }
+}

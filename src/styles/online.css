@@ -383,22 +383,22 @@ textarea.text-input {
   gap: 6px;
 }
 .friend-more {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 5;
   display: flex;
-  flex-direction: column;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
-  min-width: 210px;
   padding: 8px;
-  border: var(--border);
-  border-radius: 12px;
+  border: 2px dashed var(--paper-4);
+  border-radius: 10px;
   background: var(--paper);
-  box-shadow: var(--shadow-pop), var(--shadow-soft);
+  animation: pop-in 0.14s var(--ease);
 }
-.friend-more .btn {
-  justify-content: flex-start;
+.player-card:has(.friend-more) {
+  flex-wrap: wrap;
+}
+.player-card:has(.friend-more) .player-actions {
+  width: 100%;
 }
 .social-body {
   min-height: 160px;
@@ -580,7 +580,9 @@ textarea.text-input {
   flex: 1;
   min-width: 0;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+}
+.hud-more-item:last-child:nth-child(even) {
+  grid-column: 1 / -1;
 }
 .hud-more-item kbd {
   padding: 0 4px;
@@ -1355,7 +1357,7 @@ textarea.text-input {
 }
 .league-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 6px;
   margin: 0 0 8px;
   padding: 0;
@@ -1372,6 +1374,21 @@ textarea.text-input {
 }
 .league-row strong {
   min-width: 64px;
+}
+.league-row .muted {
+  margin-left: auto;
+  text-align: right;
+}
+.info-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border: 2px dashed var(--sky);
+  border-radius: 10px;
+  background: #eef4fb;
+  font-size: 0.88rem;
 }
 .league-cur {
   border-color: var(--line);
@@ -1925,8 +1942,7 @@ textarea.text-input {
     height: 56px;
   }
   .friend-more {
-    right: auto;
-    left: 0;
+    justify-content: flex-start;
   }
   .lb-player .char-preview {
     display: none;

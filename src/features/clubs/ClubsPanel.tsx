@@ -19,7 +19,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { ClubRows } from '../leaderboards/LeaderboardsPanel';
 import { displayName, formatDateTime } from '../online/format';
 import { ErrorBlock, LoadingBlock, OnlineGate } from '../online/OnlineGate';
-import { runAction, useRemote } from '../online/useRemote';
+import { runAction, runOk, useRemote } from '../online/useRemote';
 
 export const CLUB_ICONS = [
   'club_dumbbell',
@@ -267,7 +267,7 @@ function MemberManage({ m, myRole, clubName, reload }: { m: ClubMember; myRole: 
   if (!canKick && !isOwner) return null;
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setOpen(false);
-    if ((await runAction(fn, ok)) !== null) reload();
+    if ((await runOk(fn, ok))) reload();
   };
   return (
     <div className="friend-actions">
@@ -297,7 +297,7 @@ function MemberManage({ m, myRole, clubName, reload }: { m: ClubMember; myRole: 
                   text: `${name} wird neue Leitung von ${clubName}. Du wirst Admin.`,
                   confirmLabel: 'Übergeben',
                   onConfirm: async () => {
-                    if ((await runAction(() => api.transferClubOwnership(m.player.id), 'Club-Leitung übergeben.')) !== null) reload();
+                    if ((await runOk(() => api.transferClubOwnership(m.player.id), 'Club-Leitung übergeben.'))) reload();
                   },
                 });
               }}
@@ -317,7 +317,7 @@ function MemberManage({ m, myRole, clubName, reload }: { m: ClubMember; myRole: 
                   confirmLabel: 'Entfernen',
                   danger: true,
                   onConfirm: async () => {
-                    if ((await runAction(() => api.kickClubMember(m.player.id), `${name} wurde entfernt.`)) !== null) reload();
+                    if ((await runOk(() => api.kickClubMember(m.player.id), `${name} wurde entfernt.`))) reload();
                   },
                 });
               }}
@@ -344,7 +344,7 @@ function InviteBox({ club }: { club: ClubDetails }) {
   }, [q]);
   const res = useRemote(() => api.searchPlayers(query, 8), [query], query.length >= 2);
   const invite = async (id: string) => {
-    if ((await runAction(() => api.inviteToClub(id), 'Club-Einladung gesendet.')) !== null) setSent((s) => [...s, id]);
+    if ((await runOk(() => api.inviteToClub(id), 'Club-Einladung gesendet.'))) setSent((s) => [...s, id]);
   };
   return (
     <>
@@ -470,7 +470,7 @@ function ClubView({ clubId, myClubId, onBack, onLeft }: { clubId: string; myClub
       confirmLabel: 'Verlassen',
       danger: true,
       onConfirm: async () => {
-        if ((await runAction(() => api.leaveClub(), 'Du hast den Club verlassen.')) !== null) {
+        if ((await runOk(() => api.leaveClub(), 'Du hast den Club verlassen.'))) {
           await refreshAccount();
           onLeft();
         }
@@ -483,7 +483,7 @@ function ClubView({ clubId, myClubId, onBack, onLeft }: { clubId: string; myClub
       confirmLabel: 'Endgültig auflösen',
       danger: true,
       onConfirm: async () => {
-        if ((await runAction(() => api.disbandClub(), 'Club aufgelöst.')) !== null) {
+        if ((await runOk(() => api.disbandClub(), 'Club aufgelöst.'))) {
           await refreshAccount();
           onLeft();
         }
@@ -580,10 +580,10 @@ function ClubView({ clubId, myClubId, onBack, onLeft }: { clubId: string; myClub
                     sub={<span className="muted small">{formatDateTime(r.created_at)}</span>}
                     actions={
                       <>
-                        <Button size="sm" variant="success" onClick={async () => (await runAction(() => api.respondClubRequest(r.id, true), `${displayName(r.player)} ist jetzt Mitglied.`)) !== null && reload()}>
+                        <Button size="sm" variant="success" onClick={async () => (await runOk(() => api.respondClubRequest(r.id, true), `${displayName(r.player)} ist jetzt Mitglied.`)) && reload()}>
                           Annehmen
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={async () => (await runAction(() => api.respondClubRequest(r.id, false))) !== null && reload()}>
+                        <Button size="sm" variant="ghost" onClick={async () => (await runOk(() => api.respondClubRequest(r.id, false))) && reload()}>
                           Ablehnen
                         </Button>
                       </>

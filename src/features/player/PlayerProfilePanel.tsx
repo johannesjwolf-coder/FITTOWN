@@ -28,6 +28,7 @@ const RECORD_LABELS: Record<string, string> = {
 
 function Content({ playerId }: { playerId: string }) {
   const me = useOnlineStore((s) => s.user?.id);
+  const myRoom = useOnlineStore((s) => s.room?.roomId ?? null);
   const res = useRemote(() => getPublicProfile(playerId), [playerId]);
   if (res.loading && !res.data) return <LoadingBlock />;
   if (res.error || !res.data) return <ErrorBlock error={res.error ?? 'Profil nicht gefunden.'} onRetry={() => void res.reload()} />;
@@ -89,7 +90,7 @@ function Content({ playerId }: { playerId: string }) {
             </Button>
           )}
           {p.relation === 'request_sent' && <span className="tag">Anfrage gesendet</span>}
-          {p.relation === 'friend' && p.presence?.online && p.presence.room_id && (
+          {p.relation === 'friend' && p.presence?.online && p.presence.room_id && p.presence.room_id !== myRoom && (
             <Button variant="success" icon="globe" onClick={() => void joinFriendWorld(p.id)}>
               Welt beitreten
             </Button>

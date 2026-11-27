@@ -14,7 +14,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { refreshCounters } from '../../online/auth';
 import { displayName, formatDateTime, formatDuration, MAP_LABELS } from '../online/format';
 import { ErrorBlock, LoadingBlock, OnlineGate } from '../online/OnlineGate';
-import { runAction, useRemote } from '../online/useRemote';
+import { runAction, runOk, useRemote } from '../online/useRemote';
 
 const KIND_ICON: Record<EventInstance['kind'], string> = { race: 'shoe', strength: 'strength', cooking: 'cooking', team: 'friends', festival: 'star' };
 const STATUS_LABEL: Record<EventInstance['status'], string> = { upcoming: 'Demnächst', active: 'Läuft', finished: 'Beendet' };
@@ -54,16 +54,23 @@ function Results({ ev }: { ev: EventInstance }) {
   );
 }
 
-function EventDetail({ ev, onBack }: { ev: EventInstance; onBack: () => void }) {
+const STATUS_CLASS: Record<EventInstance['status'], string> = { upcoming: 'active', active: 'completed', finished: 'claimed' };
+
+function EventDetail({ ev: raw, onBack }: { ev: EventInstance; onBack: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [joinedNow, setJoinedNow] = useState(false);
+  const ev = joinedNow && !raw.joined ? { ...raw, joined: true, participants: raw.participants + 1 } : raw;
   const now = Date.now();
   const start = new Date(ev.starts_at).getTime();
   const end = new Date(ev.ends_at).getTime();
   const join = async () => {
     setBusy(true);
-    const ok = await runAction(() => joinEvent(ev.id), `Angemeldet für „${ev.name}“!`);
+    const ok = await runOk(() => joinEvent(ev.id), `Angemeldet für „${ev.name}“!`);
     setBusy(false);
-    if (ok !== null) void refreshEvents();
+    if (ok) {
+      setJoinedNow(true);
+      void refreshEvents();
+    }
   };
   const claim = async () => {
     setBusy(true);
@@ -84,7 +91,7 @@ function EventDetail({ ev, onBack }: { ev: EventInstance; onBack: () => void }) 
         <Icon id={KIND_ICON[ev.kind]} size={48} />
         <div>
           <div className="career-tier-name">{ev.name}</div>
-          <span className={`status status-${ev.status === 'active' ? 'active' : ev.status === 'finished' ? 'claimed' : 'completed'}`}>{STATUS_LABEL[ev.status]}</span>
+          <span className={`status status-${STATUS_CLASS[ev.status]}`}>{STATUS_LABEL[ev.status]}</span>
           <div className="small">
             {formatDateTime(ev.starts_at)} – {formatDateTime(ev.ends_at)}
             {ev.status === 'active' ? ` · endet in ${formatDuration(end - now)}` : ev.status === 'upcoming' ? ` · startet in ${formatDuration(start - now)}` : ''}
@@ -122,7 +129,7 @@ function EventDetail({ ev, onBack }: { ev: EventInstance; onBack: () => void }) 
       <ul className="record-list">
         {ev.rewards.map((r, i) => (
           <li key={i}>
-            <Icon id={i === 0 ? 'trophy_gold' : 'medal'} size={16} /> {i === 0 ? 'Platz 1' : `bis Platz ${r.rank_max}`}: {r.reward.coins} Coins
+            <Icon id={i === 0 ? 'trophy_gold' : 'medal'} size={16} /> {i === 0 ? 'Platz 1' : r.rank_max >= 1000 ? 'Alle Teilnehmenden' : `bis Platz ${r.rank_max}`}: {r.reward.coins} Coins
             {r.title ? ` · Titel` : ''}
             {r.reward.unlocks.some((u) => u.startsWith('trophy:')) ? ' · Trophäe' : ''}
           </li>
@@ -140,6 +147,7 @@ function EventDetail({ ev, onBack }: { ev: EventInstance; onBack: () => void }) 
           </Button>
         )}
       </div>
+      {ev.joined && ev.status === 'upcoming' && <p className="small info-note">Du bist angemeldet! Sobald das Event startet, zählen deine servergeprüften Leistungen automatisch.</p>}
       {ev.joined && ev.status === 'active' && (
         <p className="small form-ok">
           Du bist angemeldet! Jede servergeprüfte {ev.kind === 'race' ? 'Parkrunde' : 'Bankdrück-Serie'} während der Laufzeit zählt automatisch.

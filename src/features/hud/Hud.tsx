@@ -202,7 +202,7 @@ function MenuButtons() {
   const milestones = useGameStore((s) => (s.game ? claimableMilestones(s.game).length : 0));
   const open = useUiStore((s) => s.panel?.id);
   const onlineOn = useOnlineStore((s) => s.status !== 'disabled');
-  const socialBadge = useOnlineStore((s) => s.unread + (s.social?.incoming.length ?? 0));
+  const socialBadge = useOnlineStore((s) => Math.max(s.unread, s.social?.incoming.length ?? 0));
   const [moreBtn, setMoreBtn] = useState<HTMLButtonElement | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const toggle = (id: PanelId) => useUiStore.getState().togglePanel(id);

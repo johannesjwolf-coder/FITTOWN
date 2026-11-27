@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Panel } from '../../components/Panel';
-import { acceptInvitation, declineInvitation, markAllRead, refreshNotifications } from '../../online/social';
+import { acceptInvitation, declineInvitation, markAllRead, refreshNotifications, refreshSocial } from '../../online/social';
 import type { GameNotification, NotificationKind } from '../../online/types';
 import { useOnlineStore } from '../../stores/onlineStore';
 import { useUiStore } from '../../stores/uiStore';
@@ -63,6 +63,9 @@ function NotificationRow({ n }: { n: GameNotification }) {
   const inviteId = n.payload.invitation_id;
   const actionable = Boolean(inviteId) && (n.kind === 'invitation' || n.kind === 'club_invitation');
   const ui = useUiStore.getState;
+  const fromId = n.payload.from?.id ?? '';
+  const pendingRequest = useOnlineStore((s) => Boolean(fromId && s.social?.incoming.some((r) => r.from.id === fromId)));
+  const isFriend = useOnlineStore((s) => Boolean(fromId && s.social?.friends.some((f) => f.id === fromId)));
   return (
     <li className={`notif ${n.read_at ? '' : 'notif-unread'}`}>
       <Icon id={KIND_ICON[n.kind] ?? 'bell'} size={28} />
@@ -80,14 +83,20 @@ function NotificationRow({ n }: { n: GameNotification }) {
               </Button>
             </>
           )}
-          {n.kind === 'friend_request' && n.payload.from && (
+          {n.kind === 'friend_request' && n.payload.from && pendingRequest && (
             <Button size="sm" variant="success" onClick={() => void acceptRequestFrom(n.payload.from!.id)}>
               Annehmen
             </Button>
           )}
-          {n.kind === 'friend_request' && (
+          {n.kind === 'friend_request' && pendingRequest && (
             <Button size="sm" variant="ghost" onClick={() => ui().openPanel({ id: 'social', tab: 'requests' })}>
               Anfragen öffnen
+            </Button>
+          )}
+          {n.kind === 'friend_request' && isFriend && <span className="tag tag-friend">Befreundet</span>}
+          {(n.kind === 'friend_request' || n.kind === 'friend_accepted') && fromId && (
+            <Button size="sm" variant="ghost" onClick={() => ui().openPanel({ id: 'playerProfile', playerId: fromId })}>
+              Profil
             </Button>
           )}
           {(n.kind === 'challenge' || n.kind === 'challenge_result') && (
@@ -126,7 +135,9 @@ export function NotificationsPanel() {
   const unread = useOnlineStore((s) => s.unread);
   const ready = useOnlineStore((s) => s.status === 'ready');
   useEffect(() => {
-    if (ready) void refreshNotifications();
+    if (!ready) return;
+    void refreshNotifications();
+    void refreshSocial();
   }, [ready]);
   return (
     <Panel
