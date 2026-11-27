@@ -11,7 +11,7 @@ export function takeNap(state: GameState): Result {
   const cfg = ACTIVITY_CONFIG.nap;
   let next = advanceTime(state, cfg.minutes);
   next = { ...next, needs: applyNeedsDelta(next.needs, cfg.effects) };
-  return { ok: true, state: next, events: [], message: 'Du hast ein erholsames Nickerchen gemacht.' };
+  return { ok: true, state: next, events: [{ type: 'napped' }], message: 'Du hast ein erholsames Nickerchen gemacht.' };
 }
 
 export function restOnBench(state: GameState, inPark: boolean): Result {
@@ -22,7 +22,7 @@ export function restOnBench(state: GameState, inPark: boolean): Result {
   }
   let next = advanceTime(state, cfg.minutes, { inPark });
   next = { ...next, needs: applyNeedsDelta(next.needs, cfg.effects), daily: { ...next.daily, benchRests: next.daily.benchRests + 1 } };
-  return { ok: true, state: next, events: [], message: 'Eine kleine Pause tut gut. Du fühlst dich erholt.' };
+  return { ok: true, state: next, events: [{ type: 'bench_rested' }], message: 'Eine kleine Pause tut gut. Du fühlst dich erholt.' };
 }
 
 export function stretch(state: GameState, inPark: boolean): Result {

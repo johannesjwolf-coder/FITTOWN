@@ -120,7 +120,7 @@ export function completeSet(state: GameState, result: SetResult): { state: GameS
   };
   const day = state.time.day;
   const newRecords: RecordEntry[] = [];
-  const events: GameEvent[] = [{ type: 'training_set_completed', exerciseId: ex.id, reps, successful }];
+  const events: GameEvent[] = [{ type: 'training_set_completed', exerciseId: ex.id, reps, successful, perfect }];
   let improved = false;
   if (ex.minigame === 'endurance') {
     const dist = Math.max(0, Math.round(result.distance ?? 0));

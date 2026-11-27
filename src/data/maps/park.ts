@@ -37,8 +37,6 @@ const objects: MapObjectPlacement[] = [
   { type: 'park_bench', x: 26, y: 18 },
   { type: 'reeds', x: 22, y: 12 },
   { type: 'reeds', x: 30, y: 15 },
-  { type: 'duck', x: 25, y: 13 },
-  { type: 'duck', x: 27, y: 14 },
   { type: 'rock', x: 29, y: 10 },
   { type: 'bush_flower', x: 31, y: 18 },
   // Aussen um die Bahn
@@ -46,6 +44,8 @@ const objects: MapObjectPlacement[] = [
   { type: 'park_bench', x: 27, y: 3 },
   { type: 'park_bench', x: 36, y: 12 },
   { type: 'park_bench', x: 1, y: 12 },
+  { type: 'park_bench', x: 16, y: 23 },
+  { type: 'ice_cream_cart', x: 22, y: 24 },
   { type: 'lamp_post', x: 3, y: 9 },
   { type: 'lamp_post', x: 36, y: 9 },
   { type: 'lamp_post', x: 3, y: 19 },

@@ -44,7 +44,7 @@ export interface Appearance {
 // ───────────────────────────── Items ─────────────────────────────
 
 export type ItemCategory = 'food' | 'meal' | 'clothing' | 'equipment' | 'consumable' | 'furniture';
-export type ShopCategory = 'dry' | 'cool' | 'produce' | 'snacks';
+export type ShopCategory = 'dry' | 'cool' | 'produce' | 'snacks' | 'icecream';
 export type EquipSlot = 'hands' | 'wrist' | 'feet';
 
 export interface FoodProps {
@@ -219,18 +219,23 @@ export interface ActiveTraining {
 // ───────────────────────────── Quests ─────────────────────────────
 
 export type GameEvent =
-  | { type: 'training_set_completed'; exerciseId: string; reps: number; successful: boolean }
+  | { type: 'training_set_completed'; exerciseId: string; reps: number; successful: boolean; perfect?: number }
   | { type: 'training_session_completed'; exerciseId: string; sets: number }
   | { type: 'meal_cooked'; recipeId: string }
   | { type: 'meal_eaten'; itemId: string }
   | { type: 'item_bought'; itemId: string; qty: number }
   | { type: 'jog_lap_completed'; seconds: number }
   | { type: 'npc_talked'; npcId: string; firstTime: boolean }
-  | { type: 'shift_completed'; pay: number }
+  | { type: 'shift_completed'; pay: number; perfect?: boolean }
   | { type: 'record_improved'; exerciseId: string }
   | { type: 'coins_earned'; amount: number }
   | { type: 'stretched' }
-  | { type: 'slept' };
+  | { type: 'slept' }
+  | { type: 'bench_rested' }
+  | { type: 'napped' }
+  | { type: 'quest_claimed'; questId: string; daily: boolean }
+  | { type: 'milestone_claimed'; milestoneId: string }
+  | { type: 'achievement_unlocked'; achievementId: string };
 
 export type QuestObjective =
   | { kind: 'event'; event: GameEvent['type']; count: number; label: string; filter?: Record<string, string | boolean> }
@@ -330,7 +335,8 @@ export type InteractionDef =
   | { kind: 'mirror' }
   | { kind: 'sign'; title: string; text: string }
   | { kind: 'npc'; npcId: string }
-  | { kind: 'locked'; text: string };
+  | { kind: 'locked'; text: string }
+  | { kind: 'pet'; animalId: string };
 
 export interface InteractionTarget {
   def: InteractionDef;
@@ -387,6 +393,57 @@ export interface PlayerState {
   coins: number;
 }
 
+// ───────────────────────────── 2.0: Langzeitfortschritt & Navigation ─────────────────────────────
+
+/** Lebenslange Zähler (nie zurückgesetzt) – Grundlage für Karriere, Achievements und Statistiken. */
+export interface LifetimeStats {
+  mealsCooked: number;
+  recipesCooked: string[];
+  mealsEaten: number;
+  shifts: number;
+  perfectShifts: number;
+  coinsEarned: number;
+  coinsSpent: number;
+  itemsBought: number;
+  stretches: number;
+  benchRests: number;
+  questsClaimed: number;
+  dailyQuestsClaimed: number;
+  npcsTalked: number;
+  daysPlayed: number;
+  /** Zurückgelegte Strecke zu Fuss in Metern (1 Kachel = 1 m). */
+  walkedMeters: number;
+  naps: number;
+  sleeps: number;
+  perfectReps: number;
+  emotesUsed: number;
+  animalsPetted: number;
+}
+
+export interface CareerState {
+  /** Abgeschlossene (abgeholte) Karriere-Meilensteine. */
+  claimedMilestones: string[];
+  /** Freiwillige Prestige-Stufe (ab Level 100). */
+  prestige: number;
+}
+
+export interface Waypoint {
+  id: string;
+  mapId: MapId;
+  /** Kachelkoordinaten */
+  x: number;
+  y: number;
+  label: string;
+}
+
+export interface NavTarget {
+  mapId: MapId;
+  x: number;
+  y: number;
+  label: string;
+  kind: 'waypoint' | 'place' | 'quest' | 'event' | 'friend';
+}
+
 export interface GameState {
   version: number;
   createdAt: string;
@@ -405,6 +462,17 @@ export interface GameState {
   npcs: Record<string, NpcState>;
   unlocks: string[];
   flags: Record<string, boolean>;
+  // ── seit Version 2 ──
+  lifetime: LifetimeStats;
+  career: CareerState;
+  /** Freigeschaltete Achievements: id → Spieltag der Freischaltung. */
+  achievements: Record<string, number>;
+  /** Ausgewählter Titel (Unlock-Key `title:<id>` muss vorhanden sein). */
+  selectedTitle: string | null;
+  /** Entdeckte Orte (IDs aus src/data/places.ts). */
+  visitedPlaces: string[];
+  waypoints: Waypoint[];
+  navTarget: NavTarget | null;
 }
 
 /** Ergebnis einer Systemoperation. */

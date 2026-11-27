@@ -77,16 +77,23 @@ export const CLOTHING_STYLES: Record<ClothingSlot, StyleOption[]> = {
     { id: 'tank', name: 'Tanktop' },
     { id: 'longsleeve', name: 'Langarm' },
     { id: 'hoodie', name: 'FitTown-Hoodie', locked: true },
+    { id: 'jersey', name: 'Sporttrikot', locked: true },
+    { id: 'tracksuit', name: 'Trainingsjacke', locked: true },
+    { id: 'singlet', name: 'Lauf-Singlet', locked: true },
+    { id: 'chef_jacket', name: 'Kochjacke', locked: true },
+    { id: 'legend_hoodie', name: 'Legenden-Hoodie', locked: true },
   ],
   bottom: [
     { id: 'shorts', name: 'Shorts' },
     { id: 'joggers', name: 'Jogginghose' },
     { id: 'leggings', name: 'Leggings' },
+    { id: 'track_pants', name: 'Trainingshose', locked: true },
   ],
   shoes: [
     { id: 'sneakers', name: 'Sneaker' },
     { id: 'runners', name: 'Laufschuhe', locked: true },
     { id: 'slides', name: 'Sandalen' },
+    { id: 'gold_sneakers', name: 'Goldene Sneaker', locked: true },
   ],
   accessory: [
     { id: 'none', name: 'Keins' },
@@ -94,6 +101,12 @@ export const CLOTHING_STYLES: Record<ClothingSlot, StyleOption[]> = {
     { id: 'headband', name: 'Stirnband' },
     { id: 'glasses', name: 'Brille' },
     { id: 'wristband', name: 'Schweissband', locked: true },
+    { id: 'sunglasses', name: 'Sonnenbrille', locked: true },
+    { id: 'headphones', name: 'Kopfhörer', locked: true },
+    { id: 'bandana', name: 'Bandana', locked: true },
+    { id: 'chef_hat', name: 'Kochmütze', locked: true },
+    { id: 'medal', name: 'Medaille', locked: true },
+    { id: 'laurel', name: 'Lorbeerkranz', locked: true },
   ],
 };
 

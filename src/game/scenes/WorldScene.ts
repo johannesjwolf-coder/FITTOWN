@@ -4,7 +4,6 @@
  */
 import Phaser from 'phaser';
 import { getMap, spawnPosition, type MapDef } from '../../data/maps';
-import { NPCS } from '../../data/npcs';
 import { JOG_CONFIG, TIME_CONFIG } from '../../config/balancing';
 import { NEEDS_CONFIG } from '../../config/balancing';
 import type { Rect } from '../../data/objects';
@@ -16,7 +15,15 @@ import { audio } from '../../services/audioService';
 import { equipmentBonus } from '../../systems/training';
 import { bridge } from '../bridge';
 import { Player } from '../entities/Player';
-import { Npc } from '../entities/Npc';
+import type { Npc } from '../entities/Npc';
+import { LivingWorld, type DynamicTarget } from '../world/LivingWorld';
+import { NavigationArrow } from '../world/Navigation';
+import { radar } from '../world/radar';
+import { RemotePlayersLayer } from '../multiplayer/RemotePlayersLayer';
+import { placesAt } from '../../data/places';
+import { TROPHIES } from '../../data/achievements';
+import { renderIconCanvas } from '../art';
+import { onlineHooks } from '../../online/hooks';
 import { buildMap, DEPTH, INTERACTION_LABELS, type BuiltMap, type Interactable } from '../systems/MapBuilder';
 import { pointInRect, rectsOverlap } from '../systems/Collision';
 import { DayNight } from '../systems/DayNight';
@@ -31,7 +38,7 @@ export interface WorldSceneData {
   facing?: Facing;
 }
 
-type Target = { kind: 'object'; it: Interactable } | { kind: 'npc'; npc: Npc };
+type Target = { kind: 'object'; it: Interactable } | { kind: 'npc'; npc: Npc } | { kind: 'dynamic'; dt: DynamicTarget };
 
 const store = () => useGameStore.getState();
 const ui = () => useUiStore.getState();
@@ -44,7 +51,13 @@ export class WorldScene extends Phaser.Scene {
   private mapDef!: MapDef;
   private built!: BuiltMap;
   private player!: Player;
-  private npcs: Npc[] = [];
+  private living!: LivingWorld;
+  private nav!: NavigationArrow;
+  private remote!: RemotePlayersLayer;
+  private placeCheckAt = 0;
+  private walkAccum = 0;
+  private lastWalkX = 0;
+  private lastWalkY = 0;
   private dayNight!: DayNight;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'e' | 'space' | 'enter' | 'shift', Phaser.Input.Keyboard.Key>;
   private indicator!: Phaser.GameObjects.Image;
@@ -72,7 +85,6 @@ export class WorldScene extends Phaser.Scene {
 
   init(data: WorldSceneData) {
     this.mapDef = getMap(data.mapId);
-    this.npcs = [];
     this.target = null;
     this.clockAcc = 0;
     this.traveling = false;
@@ -99,8 +111,14 @@ export class WorldScene extends Phaser.Scene {
       this.player.setPosition(fallback.x, fallback.y);
     }
 
-    for (const def of NPCS.filter((n) => n.mapId === this.mapDef.id)) this.npcs.push(new Npc(this, def, this.built.collision));
-    this.built.collision.dynamic = () => this.npcs.map((n) => n.box);
+    // Lebendige Welt (wichtige NPCs mit Tagesablauf, Passanten, Tiere, Umgebung) und andere Spieler
+    this.living = new LivingWorld({ scene: this, map: this.mapDef, built: this.built, player: this.player, getMinutes: () => store().game?.time.minutes ?? 600 });
+    this.built.collision.dynamic = () => this.living.blockingBoxes();
+    this.nav = new NavigationArrow(this, this.mapDef, this.player);
+    this.remote = new RemotePlayersLayer(this, this.mapDef.id);
+    this.lastWalkX = this.player.x;
+    this.lastWalkY = this.player.y;
+    if (this.mapDef.id === 'home') this.decorateHome();
 
     this.dayNight = new DayNight(this, this.built.widthPx, this.built.heightPx, this.built.lights, this.mapDef.outdoor);
 
@@ -171,6 +189,44 @@ export class WorldScene extends Phaser.Scene {
     this.time.delayedCall(240, () => ui().setFading(false));
   }
 
+  /** Trophäen aus Karriere, Events, Saisons und Achievements stehen im Bücherregal zu Hause. */
+  private decorateHome() {
+    const g = store().game;
+    if (!g) return;
+    const trophies = TROPHIES.filter((t) => g.unlocks.includes(`trophy:${t.id}`));
+    const shelf = this.mapDef.objects.find((o) => o.type === 'bookshelf');
+    if (!shelf || !trophies.length) return;
+    const baseX = shelf.x * 32 + (shelf.ox ?? 0) + 10;
+    const baseY = shelf.y * 32 + (shelf.oy ?? 0) + 2;
+    trophies.slice(0, 4).forEach((t, i) => {
+      const key = `icon_${t.icon}`;
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, renderIconCanvas(t.icon, 1));
+      this.add.image(baseX + i * 15, baseY, key).setOrigin(0.5, 1).setDepth(shelf.y * 32 + 70);
+    });
+  }
+
+  /** Wichtige NPCs, die gerade auf dieser Karte sind. */
+  private get npcs(): Npc[] {
+    return this.living ? this.living.importantNpcs : [];
+  }
+
+  /** Entdeckte Orte und zurückgelegte Strecke (für Karriere/Achievements), ca. 2× pro Sekunde. */
+  private trackExploration(time: number) {
+    const dx = this.player.x - this.lastWalkX;
+    const dy = this.player.y - this.lastWalkY;
+    this.walkAccum += Math.hypot(dx, dy) / 32;
+    this.lastWalkX = this.player.x;
+    this.lastWalkY = this.player.y;
+    if (this.mapDef.id === 'home') this.decorateHome();
+    if (time < this.placeCheckAt) return;
+    this.placeCheckAt = time + 500;
+    if (this.walkAccum >= 5) {
+      store().addWalked(Math.floor(this.walkAccum));
+      this.walkAccum -= Math.floor(this.walkAccum);
+    }
+    for (const p of placesAt(this.mapDef.id, Math.floor(this.player.x / 32), Math.floor((this.player.y - 4) / 32))) if (p.discoverable) store().visitPlace(p.id);
+  }
+
   private cleanup() {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.cleanup, this);
@@ -179,8 +235,9 @@ export class WorldScene extends Phaser.Scene {
     this.scale.off('resize', this.applyZoom, this);
     bridge.setPositionProvider(null);
     ui().setPrompt(null);
-    for (const n of this.npcs) n.destroy();
-    this.npcs = [];
+    this.living?.destroy();
+    this.nav?.destroy();
+    this.remote?.destroy();
     this.player?.destroy();
   }
 
@@ -242,7 +299,8 @@ export class WorldScene extends Phaser.Scene {
       const real = Math.min(this.game.loop.rawDelta, 250);
       const step = Math.min(real, 100);
       this.updateMovement(step);
-      for (const n of this.npcs) n.update(time, step, this.player.box);
+      this.living.update(time, step);
+      this.trackExploration(time);
       this.updateClock(real);
       this.updateJog(real);
       this.checkPortals();
@@ -252,6 +310,9 @@ export class WorldScene extends Phaser.Scene {
     this.updateCamera(delta);
     const g = store().game;
     if (g) this.dayNight.update(g.time.minutes, time);
+    this.nav.update(time);
+    this.remote.update(time, this.player, this.cameras.main);
+    radar.setPlayer(this.mapDef.id, this.player.x, this.player.y, this.player.facing);
   }
 
   private inputVector(): { x: number; y: number } {
@@ -338,6 +399,7 @@ export class WorldScene extends Phaser.Scene {
     };
     for (const it of this.built.interactables) consider(it.rect, { kind: 'object', it });
     for (const npc of this.npcs) consider(npc.talkRect, { kind: 'npc', npc });
+    for (const dt of this.living.targets()) consider(dt.rect, { kind: 'dynamic', dt });
     this.target = best;
     const t = this.target as Target | null;
     if (!t) {
@@ -349,6 +411,9 @@ export class WorldScene extends Phaser.Scene {
     if (t.kind === 'npc') {
       ui().setPrompt({ label: t.npc.def.name, verb: 'Sprechen mit' });
       this.indicator.setVisible(true).setPosition(Math.round(t.npc.x), Math.round(t.npc.y - 52));
+    } else if (t.kind === 'dynamic') {
+      ui().setPrompt({ label: t.dt.label, verb: t.dt.verb });
+      this.indicator.setVisible(true).setPosition(Math.round(t.dt.anchorX), Math.round(t.dt.anchorY - 10));
     } else {
       let verb = INTERACTION_LABELS[t.it.def.kind] ?? 'Benutzen';
       if (t.it.def.kind === 'jogStart') verb = this.player.jogging ? 'Lauf beenden' : 'Joggen starten';
@@ -372,6 +437,11 @@ export class WorldScene extends Phaser.Scene {
       toggleJog: () => (this.player.jogging ? this.stopJog('Lauf beendet.') : this.startJog()),
       onTalkEnd: () => undefined,
     };
+    if (t.kind === 'dynamic') {
+      this.player.faceTowards(t.dt.anchorX, t.dt.anchorY + 10);
+      t.dt.onInteract();
+      return;
+    }
     if (t.kind === 'npc') {
       t.npc.setTalking(true, this.player.x, this.player.y);
       this.player.faceTowards(t.npc.x, t.npc.y);
@@ -436,6 +506,7 @@ export class WorldScene extends Phaser.Scene {
       if (ev === 'start') {
         this.lapTime = 0;
         audio.play('beat');
+        onlineHooks.emit('lapStart', {});
       } else if (ev === 'checkpoint') audio.play('beat');
       else if (ev === 'lap') {
         const secs = this.lapTime;
@@ -443,6 +514,7 @@ export class WorldScene extends Phaser.Scene {
         this.lastLap = secs;
         if (!this.bestLap || secs < this.bestLap) this.bestLap = secs;
         store().jogLap(secs);
+        onlineHooks.emit('lapStart', {});
         this.lapTime = 0;
         this.playFx('sparkle');
       }

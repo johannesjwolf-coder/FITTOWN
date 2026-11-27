@@ -38,6 +38,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // Nur statische Spiel-Assets cachen – niemals API-/Auth-/Realtime-Antworten (Supabase ist cross-origin).
+        navigateFallbackDenylist: [/^\/auth/, /^\/rest/, /^\/realtime/],
+        runtimeCaching: [],
       },
     }),
   ],

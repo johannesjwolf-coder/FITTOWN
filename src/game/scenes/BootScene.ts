@@ -3,7 +3,7 @@
  */
 import Phaser from 'phaser';
 import { useGameStore } from '../../stores/gameStore';
-import { buildFxTextures, buildObjectTextures, buildTileset } from '../textures';
+import { buildCreatureTextures, buildFxTextures, buildObjectTextures, buildTileset } from '../textures';
 import type { WorldSceneData } from './WorldScene';
 
 export class BootScene extends Phaser.Scene {
@@ -15,6 +15,7 @@ export class BootScene extends Phaser.Scene {
     buildTileset(this);
     buildObjectTextures(this);
     buildFxTextures(this);
+    buildCreatureTextures(this);
     const game = useGameStore.getState().game;
     const w = game?.world;
     const data: WorldSceneData = w ? { mapId: w.mapId, x: w.x, y: w.y, facing: w.facing } : { mapId: 'home', spawn: 'start' };

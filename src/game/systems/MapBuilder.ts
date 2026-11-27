@@ -100,6 +100,13 @@ export const INTERACTION_LABELS: Partial<Record<InteractionDef['kind'], string>>
   locked: 'Klopfen',
 };
 
+/** Freischaltungen, die die Welt verändern (Community-Ziele). Wird von der Online-Schicht gesetzt. */
+let worldUnlocks = new Set<string>();
+export function setWorldUnlocks(keys: string[]) {
+  worldUnlocks = new Set(keys);
+}
+export const hasWorldUnlock = (key: string) => worldUnlocks.has(key);
+
 export function buildMap(scene: Phaser.Scene, def: MapDef): BuiltMap {
   const collision = new CollisionWorld(def.width, def.height, TILE_SIZE);
   const data: number[][] = [];
@@ -128,6 +135,7 @@ export function buildMap(scene: Phaser.Scene, def: MapDef): BuiltMap {
   def.objects.forEach((o, i) => {
     const od = OBJECT_MAP[o.type];
     if (!od) return;
+    if (o.requires && !worldUnlocks.has(o.requires)) return;
     const ox = o.x * TILE_SIZE + (o.ox ?? 0);
     const oy = o.y * TILE_SIZE + (o.oy ?? 0);
     const sprite = scene.add.sprite(ox, oy, objectTextureKey(od.id), 0).setOrigin(0, 0);

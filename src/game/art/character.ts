@@ -45,10 +45,19 @@ interface CharColors {
   bottom: Tones;
   shoes: Tones;
   acc: Tones;
+  /** Besatzfarbe (Kochjacke: Knöpfe/Kragen in topColor, Legenden-Hoodie: Gold). */
+  trim: Tones;
+  /** Schnürsenkel (Goldene Sneaker: shoesColor). */
+  laces: string;
   eye: string;
   sole: string;
   cord: string;
 }
+
+const GOLD_TONES: Tones = { base: '#e8b93a', light: '#f8dc7c', dark: '#c08a24', deep: '#8f6418' };
+
+/** Hoodie-artige Oberteile (Kapuze, breiterer Schnitt). */
+const isHoodie = (top: string) => top === 'hoodie' || top === 'legend_hoodie';
 
 function colorsFor(a: Appearance): CharColors {
   const skin = skinHex(a.skinTone);
@@ -58,10 +67,12 @@ function colorsFor(a: Appearance): CharColors {
     mouth: shadow(skin, 0.42),
     mouthSoft: shadow(skin, 0.26),
     hair: tones(hairHex(a.hairColor), 0.22, 0.24),
-    top: tones(clothHex(a.topColor)),
+    top: a.top === 'chef_jacket' ? tones('#f4efe4', 0.12, 0.12) : tones(clothHex(a.topColor)),
     bottom: tones(clothHex(a.bottomColor)),
-    shoes: tones(clothHex(a.shoesColor)),
+    shoes: a.shoes === 'gold_sneakers' ? GOLD_TONES : tones(clothHex(a.shoesColor)),
     acc: tones(clothHex(a.accessoryColor)),
+    trim: a.top === 'legend_hoodie' ? GOLD_TONES : tones(clothHex(a.topColor)),
+    laces: clothHex(a.shoesColor),
     eye: '#2b2433',
     sole: '#f4efe4',
     cord: '#f4ead2',
@@ -288,6 +299,12 @@ function drawLegsAndBottoms(ctx: Ctx): void {
       p.px(x + ww - 1, y, edge);
       if (!l.far && !isLeggings) p.px(x, y, pants.light);
       if (isLeggings && !l.far && j > 0 && j < h - 1) p.px(x + 1, y, shade(pants.base, 0.1));
+      if (a.bottom === 'track_pants') {
+        // Seitenstreifen: aussen (Front/Rücken) bzw. mittig (Seitenansicht)
+        const stripe = l.far ? mix(pants.dark, '#fbf7ee', 0.4) : '#f4efe4';
+        const sx = pose.view === 'side' ? x + Math.floor(ww / 2) : x < 16 ? x : x + ww - 1;
+        p.px(sx, y, stripe);
+      }
       if (isShorts && y === shortsEnd - 1) p.hline(x, y, ww, edge);
       if (a.bottom === 'joggers' && j === h - 1) p.hline(x, y, ww, edge);
     }
@@ -315,6 +332,10 @@ function drawShoes(ctx: Ctx, legs: LegRect[]): void {
         p.hline(x, y + 2, w, a.shoes === 'runners' ? c.acc.base : c.sole);
         if (a.shoes === 'runners') p.hline(x + 1, y + 1, w - 2, l.far ? s.base : s.light);
         else p.px(x + 1, y, l.far ? s.base : s.light);
+        if (a.shoes === 'gold_sneakers') {
+          p.px(x + 2, y, c.laces).px(x + 3, y, c.laces);
+          if (!l.far) p.px(x + 1, y + 1, '#fff6d0');
+        }
       }
       continue;
     }
@@ -331,6 +352,10 @@ function drawShoes(ctx: Ctx, legs: LegRect[]): void {
       p.hline(x, y, w, pose.view === 'back' ? s.dark : s.light);
       p.hline(x, y + 2, w, a.shoes === 'runners' ? shade(c.acc.base, 0.1) : c.sole);
       if (a.shoes === 'runners') p.rect(x + 1, y + 1, w - 2, 1, mix(s.base, c.sole, 0.6));
+      if (a.shoes === 'gold_sneakers') {
+        if (pose.view !== 'back') p.px(x + Math.floor(w / 2), y, c.laces).px(x + Math.floor(w / 2) - 1, y + 1, c.laces);
+        p.px(x, y + 1, '#fff6d0');
+      }
     }
   }
 }
@@ -338,8 +363,8 @@ function drawShoes(ctx: Ctx, legs: LegRect[]): void {
 // ───────────────────────────── Oberteil & Arme ─────────────────────────────
 
 function sleeveKind(top: string): 'none' | 'short' | 'long' {
-  if (top === 'tank') return 'none';
-  if (top === 'tshirt') return 'short';
+  if (top === 'tank' || top === 'singlet') return 'none';
+  if (top === 'tshirt' || top === 'jersey') return 'short';
   return 'long';
 }
 
@@ -380,6 +405,12 @@ function drawArmColumn(
     }
     p.hline(x, y, w, col);
     p.px(x + w - 1, y, edge);
+    if (!isHand && j < sleeveRows) {
+      // Ärmeldetails: Trainingsjacke mit Streifen, Trikot mit Saum, Kochjacke/Legenden-Hoodie mit Bündchen
+      if (a.top === 'tracksuit' && j < sleeveRows - 1) p.px(x + (w > 3 ? 1 : 0), y, far ? mix(top.dark, '#fbf7ee', 0.5) : '#f4efe4');
+      if (a.top === 'jersey' && j === sleeveRows - 1) p.hline(x, y, w, far ? c.trim.deep : mix(top.base, '#fbf7ee', 0.7));
+      if ((a.top === 'chef_jacket' || a.top === 'legend_hoodie') && j === sleeveRows - 1) p.hline(x, y, w, far ? c.trim.dark : c.trim.base);
+    }
   });
   // Schweissband
   if (a.accessory === 'wristband') {
@@ -404,7 +435,7 @@ function drawTorso(ctx: Ctx): void {
   const side = pose.view === 'side';
   const tw = side ? SIDE_TORSO_W[a.bodyType] : TORSO_W[a.bodyType];
   const x0 = 16 - (side ? Math.floor(tw / 2) : tw / 2) + pose.lean;
-  const hoodie = a.top === 'hoodie';
+  const hoodie = isHoodie(a.top);
   const extra = hoodie && !side ? 1 : 0;
 
   // Hoodie: Kapuze hinter dem Nacken (Front) bzw. auf dem Rücken (Rückansicht)
@@ -426,7 +457,7 @@ function drawTorso(ctx: Ctx): void {
   }
 
   if (pose.view === 'front') {
-    if (a.top === 'tank') {
+    if (a.top === 'tank' || a.top === 'singlet') {
       // Ausschnitt & Träger: Schultern zeigen Haut
       p.rect(x0, top, tw, 2, c.skin.base);
       p.hline(x0 + 3, top + 2, tw - 6, c.skin.base);
@@ -443,32 +474,110 @@ function drawTorso(ctx: Ctx): void {
       p.px(14, top + 3, c.cord);
       p.px(17, top + 2, c.cord);
       p.px(17, top + 3, c.cord);
-      // Kleines Logo
-      p.rect(15, top + 4, 2, 2, mix(t.base, '#fbf7ee', 0.75));
+      if (a.top === 'legend_hoodie') {
+        // Goldener Stern + goldener Saum
+        const g = c.trim;
+        p.px(15, top + 3, g.light).px(16, top + 3, g.light);
+        p.hline(14, top + 4, 4, g.base);
+        p.hline(15, top + 5, 2, g.base);
+        p.px(14, top + 6, g.dark).px(17, top + 6, g.dark);
+        p.hline(x0 - 1, top + h - 1, tw + 2, g.base);
+        p.hline(x0 - 1, top + h - 2, tw + 2, g.dark);
+      } else {
+        // Kleines Logo
+        p.rect(15, top + 4, 2, 2, mix(t.base, '#fbf7ee', 0.75));
+      }
       // Bauchtasche
       p.hline(x0 + 2, top + 7, tw - 4, t.dark);
       p.px(x0 + 2, top + 8, t.dark);
       p.px(x0 + tw - 3, top + 8, t.dark);
+    } else if (a.top === 'jersey') {
+      // V-Ausschnitt, Rückennummer vorne klein, Seitenstreifen
+      const light = mix(t.base, '#fbf7ee', 0.78);
+      p.hline(14, top, 4, c.skin.dark);
+      p.px(15, top + 1, c.skin.dark).px(16, top + 1, c.skin.dark);
+      p.px(14, top + 1, light).px(17, top + 1, light).px(15, top + 2, light).px(16, top + 2, light);
+      // Nummer 7
+      p.hline(15, top + 4, 3, light).px(17, top + 5, light).px(16, top + 6, light).px(16, top + 7, light);
+      p.vline(x0, top + 2, h - 3, light);
+      p.vline(x0 + tw - 1, top + 2, h - 3, mix(t.dark, '#fbf7ee', 0.4));
+    } else if (a.top === 'tracksuit') {
+      // Stehkragen und Reissverschluss
+      p.rect(13, top, 6, 2, t.dark);
+      p.hline(14, top, 4, t.deep);
+      p.vline(16, top + 1, h - 2, '#d6dbe0');
+      p.px(16, top + 2, '#9aa3ad');
+      p.vline(x0 + 1, top + 3, h - 4, mix(t.base, '#fbf7ee', 0.65));
+      p.vline(x0 + tw - 2, top + 3, h - 4, mix(t.base, '#fbf7ee', 0.5));
+    } else if (a.top === 'chef_jacket') {
+      // Doppelreihige Kochjacke: Kragen und Knöpfe in Besatzfarbe
+      const tr = c.trim;
+      p.rect(13, top, 6, 2, tr.base);
+      p.hline(14, top, 4, c.skin.dark);
+      for (let k = 0; k < 3; k++) {
+        p.px(14, top + 3 + k * 2, tr.dark).px(18, top + 3 + k * 2, tr.dark);
+      }
+      p.vline(16, top + 2, h - 3, t.dark);
+      p.hline(x0, top + h - 1, tw, tr.base);
+    }
+    if (a.top === 'singlet') {
+      // Startnummer
+      p.rect(13, top + 3, 6, 5, '#fbf7ee');
+      p.hline(13, top + 3, 6, '#e8e2d2');
+      p.px(14, top + 5, '#d0573f').hline(15, top + 5, 2, '#2b2433').px(17, top + 5, '#2b2433');
+      p.hline(15, top + 6, 3, '#2b2433');
+      p.px(13, top + 3, '#c9c3b4').px(18, top + 3, '#c9c3b4');
     }
   } else if (pose.view === 'back') {
-    if (a.top === 'tank') {
+    if (a.top === 'tank' || a.top === 'singlet') {
       p.rect(x0 + 3, top, tw - 6, 2, c.skin.base);
       p.hline(x0 + 3, top + 1, tw - 6, c.skin.dark);
     } else if (hoodie) {
       // Kapuze auf dem Rücken
       p.rect(x0 + 2, top, tw - 4, 4, t.dark);
       p.rect(x0 + 3, top + 1, tw - 6, 2, t.deep);
+      if (a.top === 'legend_hoodie') {
+        const g = c.trim;
+        p.hline(15, top + 6, 2, g.light);
+        p.hline(14, top + 7, 4, g.base);
+        p.px(15, top + 8, g.base).px(16, top + 8, g.base);
+        p.hline(x0 - 1, top + h - 1, tw + 2, g.base);
+      }
+    } else if (a.top === 'jersey') {
+      // Grosse Rückennummer 7
+      const light = mix(t.base, '#fbf7ee', 0.78);
+      p.hline(14, top, 4, c.skin.dark);
+      p.hline(14, top + 3, 4, light).px(17, top + 4, light).px(16, top + 5, light).px(16, top + 6, light).px(15, top + 7, light).px(15, top + 8, light);
+    } else if (a.top === 'tracksuit' || a.top === 'chef_jacket') {
+      p.rect(13, top, 6, 2, a.top === 'chef_jacket' ? c.trim.base : t.dark);
+      if (a.top === 'tracksuit') p.hline(x0 + 1, top + 3, tw - 2, mix(t.base, '#fbf7ee', 0.6));
+      else p.hline(x0, top + h - 1, tw, c.trim.base);
     } else {
       p.hline(14, top, 4, c.skin.dark);
     }
+    if (a.top === 'singlet') {
+      p.rect(13, top + 3, 6, 4, '#fbf7ee');
+      p.hline(14, top + 5, 4, '#2b2433');
+    }
   } else {
-    if (a.top === 'tank') {
+    if (a.top === 'tank' || a.top === 'singlet') {
       p.rect(x0, top, 3, 2, c.skin.base);
       p.px(x0, top + 1, c.skin.dark);
     } else if (hoodie) {
       p.rect(x0 + tw - 4, top - 1, 4, 4, t.dark);
       p.rect(x0 + tw - 3, top, 2, 2, t.deep);
+      if (a.top === 'legend_hoodie') p.hline(x0, top + h - 1, tw, c.trim.base);
+    } else if (a.top === 'tracksuit') {
+      p.rect(x0, top, 3, 2, t.dark);
+      p.vline(x0 + 1, top + 2, h - 3, '#d6dbe0');
+    } else if (a.top === 'chef_jacket') {
+      p.rect(x0, top, 3, 2, c.trim.base);
+      p.px(x0 + 1, top + 4, c.trim.dark).px(x0 + 1, top + 6, c.trim.dark);
+      p.hline(x0, top + h - 1, tw, c.trim.base);
+    } else if (a.top === 'jersey') {
+      p.vline(x0 + Math.floor(tw / 2), top + 2, h - 3, mix(t.base, '#fbf7ee', 0.7));
     }
+    if (a.top === 'singlet') p.rect(x0, top + 3, 2, 4, '#fbf7ee');
   }
 }
 
@@ -481,7 +590,7 @@ interface ArmLayout {
 function frontArmX(a: Appearance, sideL: boolean): ArmLayout {
   const tw = TORSO_W[a.bodyType];
   const w = a.bodyType === 'strong' ? 4 : 3;
-  const ex = a.top === 'hoodie' ? 1 : 0;
+  const ex = isHoodie(a.top) ? 1 : 0;
   return sideL ? { x: 16 - tw / 2 - w - ex, w } : { x: 16 + tw / 2 + ex, w };
 }
 
@@ -922,6 +1031,139 @@ function drawAccessory(ctx: Ctx): void {
         p.rect(10 + x, ey + 1, 2, 2, glass);
         p.px(11 + x, ey + 1, c.eye).px(12 + x, ey + 1, c.eye);
         p.hline(13 + x, ey + 1, 6, frame);
+      }
+      break;
+    }
+    case 'sunglasses': {
+      const frame = shadow(t.base, 0.25);
+      const lens = '#2b2433';
+      const glint = '#8fb8e8';
+      if (pose.view === 'front') {
+        const ey = 13 + y;
+        p.rect(10, ey, 5, 3, lens).rect(17, ey, 5, 3, lens);
+        p.hline(10, ey, 5, frame).hline(17, ey, 5, frame);
+        p.hline(15, ey, 2, frame);
+        p.px(9, ey, frame).px(22, ey, frame);
+        p.px(11, ey + 1, glint).px(18, ey + 1, glint);
+      } else if (pose.view === 'side') {
+        const ey = 13 + y;
+        p.rect(9 + x, ey, 4, 3, lens);
+        p.hline(9 + x, ey, 4, frame);
+        p.hline(13 + x, ey, 6, frame);
+        p.px(10 + x, ey + 1, glint);
+      } else {
+        // Rückansicht: nur die Bügelenden hinter den Ohren
+        p.px(8, 13 + y, frame).px(23, 13 + y, frame);
+      }
+      break;
+    }
+    case 'headphones': {
+      const band = t.dark;
+      if (pose.view === 'side') {
+        p.hline(13 + x, 4 + y, 7, band);
+        p.px(12 + x, 5 + y, band).px(20 + x, 5 + y, band);
+        p.vline(20 + x, 6 + y, 6, band);
+        p.roundRect(17 + x, 11 + y, 5, 7, t.base, 1);
+        p.vline(17 + x, 12 + y, 5, t.light);
+        p.rect(18 + x, 13 + y, 3, 3, t.dark);
+      } else {
+        p.hline(11, 4 + y, 10, band);
+        p.px(10, 5 + y, band).px(21, 5 + y, band);
+        p.vline(9, 6 + y, 6, band).vline(22, 6 + y, 6, band);
+        p.roundRect(6, 11 + y, 4, 7, t.base, 1).roundRect(22, 11 + y, 4, 7, t.base, 1);
+        p.vline(6, 12 + y, 5, t.light).vline(25, 12 + y, 5, t.dark);
+        p.hline(12, 4 + y, 4, t.light);
+      }
+      break;
+    }
+    case 'bandana': {
+      const dots = mix(t.base, '#fbf7ee', 0.8);
+      if (pose.view === 'side') {
+        p.rect(10 + x, 8 + y, 14, 4, t.base);
+        p.hline(10 + x, 11 + y, 14, t.dark);
+        p.px(13 + x, 9 + y, dots).px(17 + x, 10 + y, dots).px(21 + x, 9 + y, dots);
+        p.rect(23 + x, 11 + y, 2, 3, t.base).rect(24 + x, 13 + y, 2, 3, t.dark);
+      } else {
+        topRound(p, 8, 6 + y, 16, 6, t.base, 3);
+        p.hline(8, 11 + y, 16, t.dark);
+        p.hline(11, 7 + y, 4, t.light);
+        p.px(11, 9 + y, dots).px(15, 8 + y, dots).px(19, 9 + y, dots).px(13, 10 + y, dots).px(21, 10 + y, dots).px(17, 10 + y, dots);
+        if (pose.view === 'back') {
+          // Knoten mit zwei Zipfeln
+          p.rect(15, 11 + y, 2, 2, t.dark);
+          p.px(14, 13 + y, t.base).px(13, 14 + y, t.base).px(13, 15 + y, t.dark);
+          p.px(17, 13 + y, t.base).px(18, 14 + y, t.base).px(18, 15 + y, t.dark);
+        }
+      }
+      break;
+    }
+    case 'chef_hat': {
+      const W = '#fbf7ee';
+      const WD = '#e2dccb';
+      p.clear(0, 0, 32, 8 + y);
+      if (pose.view === 'side') {
+        p.rect(10 + x, 8 + y, 13, 3, WD);
+        p.hline(10 + x, 8 + y, 13, W);
+        p.rect(11 + x, 2 + y, 11, 7, W);
+        p.circle(13 + x, 2 + y, 3, W).circle(19 + x, 2 + y, 3, W);
+        p.vline(21 + x, 2 + y, 6, WD);
+        p.px(14 + x, 0 + y, WD).px(17 + x, 4 + y, WD);
+      } else {
+        p.rect(9, 8 + y, 14, 3, WD);
+        p.hline(9, 8 + y, 14, W);
+        p.rect(10, 1 + y, 12, 8, W);
+        p.circle(12, 2 + y, 3, W).circle(16, 1 + y, 3, W).circle(20, 2 + y, 3, W);
+        p.vline(21, 2 + y, 6, WD);
+        p.px(14, 4 + y, WD).px(18, 3 + y, WD).px(12, 6 + y, WD);
+      }
+      break;
+    }
+    case 'medal': {
+      const gold = GOLD_TONES;
+      const rib = t.base;
+      const ty = TORSO_TOP + y;
+      if (pose.view === 'front') {
+        p.line(13, ty, 15, ty + 4, rib).line(19, ty, 17, ty + 4, rib);
+        p.line(14, ty, 16, ty + 4, t.dark);
+        p.circle(16, ty + 6, 2, gold.base);
+        p.px(15, ty + 5, gold.light).px(17, ty + 7, gold.dark).px(16, ty + 6, gold.light);
+      } else if (pose.view === 'back') {
+        p.hline(13, ty, 6, rib);
+      } else {
+        p.line(16 + x, ty, 13 + x, ty + 4, rib);
+        p.circle(13 + x, ty + 6, 2, gold.base);
+        p.px(12 + x, ty + 5, gold.light);
+      }
+      break;
+    }
+    case 'laurel': {
+      const g = GOLD_TONES;
+      const leaf = (lx: number, ly: number, dir: 1 | -1) => {
+        p.px(lx, ly, g.base).px(lx + dir, ly - 1, g.light).px(lx + dir, ly, g.dark);
+      };
+      if (pose.view === 'front') {
+        for (const [lx, ly] of [
+          [8, 12],
+          [8, 10],
+          [9, 8],
+          [11, 7],
+        ] as const)
+          leaf(lx, ly + y, 1);
+        for (const [lx, ly] of [
+          [23, 12],
+          [23, 10],
+          [22, 8],
+          [20, 7],
+        ] as const)
+          leaf(lx, ly + y, -1);
+        p.px(9, 13 + y, g.dark).px(22, 13 + y, g.dark);
+      } else if (pose.view === 'back') {
+        p.hline(9, 11 + y, 14, g.dark);
+        for (let lx = 9; lx < 23; lx += 3) leaf(lx, 10 + y, 1);
+        p.rect(15, 12 + y, 2, 3, '#d0573f');
+      } else {
+        for (let lx = 10; lx < 23; lx += 3) leaf(lx + x, 10 + y - (lx > 16 ? 1 : 0), 1);
+        p.hline(11 + x, 11 + y, 11, g.dark);
       }
       break;
     }

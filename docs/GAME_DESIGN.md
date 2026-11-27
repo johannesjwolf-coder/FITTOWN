@@ -1,6 +1,6 @@
 # FitTown – Game Design Document
 
-> Version 0.1 (MVP) · Genre: Cozy Fitness Life Simulator mit RPG-Elementen · Plattform: Web (PWA), später iOS/Android via Capacitor
+> Version 2.0 (Multiplayer & Living World) · Genre: Cozy Online-Fitness-RPG · Plattform: Web (PWA), später iOS/Android via Capacitor
 
 ## 1. Vision
 
@@ -175,3 +175,66 @@ Freundschaftslevel und Tagesabläufe sind im Datenmodell vorbereitet.
 
 Alle Klänge werden zur Laufzeit per Web Audio API synthetisiert (keine externen Dateien): ruhige generative
 Hintergrundmusik, Schritte, Türen, Trainings-, Kassen-, UI- und Level-up-Sounds. Musik und Effekte sind getrennt regelbar.
+
+
+---
+
+# Teil 2 – FitTown 2.0: Multiplayer & Living World
+
+## 15. Lebendige Welt
+
+* **Minimap** (oben rechts, einklappbar) und **Weltkarte** (Zoom, Verschieben, Legende, Filter, Wegpunkte,
+  Navigation) werden aus den echten Kartendaten erzeugt. Ein Navigationspfeil führt auch über Türen und
+  Kartengrenzen zum Ziel.
+* **Wichtige NPCs** haben Tagesabläufe (z. B. Lina joggt morgens und abends, Mara arbeitet im Studio, Jonas
+  gärtnert), laufen über Wegfindung (A*) und betreten/verlassen Gebäude.
+* **Passanten** (Jogger, Spaziergänger, Hundebesitzer, Radfahrer, Familien, Gärtner, Lieferanten, Touristen,
+  Studio-Besucher, Einkaufende, Bankbesucher, plaudernde Paare) – je nach Tageszeit mehr oder weniger.
+* **Tiere:** Hunde (mit Besitzern, neugierig), Katzen, Spatzen und Tauben (fliegen bei Annäherung weg), Enten,
+  Eichhörnchen, Schmetterlinge, Kaninchen in der Dämmerung, Glühwürmchen nachts. Tiere kann man **streicheln**.
+* **Atmosphäre:** fallende Blätter bei Windböen, glitzerndes Wasser, Schornsteinrauch, vorbeifahrende Autos und
+  Lieferwagen, Heissluftballon, kleine Zufallsereignisse, Umgebungsgeräusche.
+* **Eiswagen** im Park: Fruchteis für gute Laune.
+* **Trophäenregal:** freigeschaltete Trophäen stehen im Bücherregal zu Hause.
+
+## 16. Road to Legend (Karriere)
+
+Karrierestufen Rookie (1–9) · Bronze (10–19) · Silber (20–34) · Gold (35–49) · Platin (50–74) · Diamant (75–99) ·
+Legend (100+). Jede Stufe verlangt **Level und Meilensteine aus mehreren Pfaden** – Level allein reicht nicht.
+Stufenbelohnungen: Rangabzeichen, Titel, Kleidung, Emotes, Trophäen, Coins.
+
+**Fünf parallele Karrierepfade** mit je 6 Meilensteinen: Strength Athlete, Endurance Athlete, Allround Athlete,
+Lifestyle Expert, Entrepreneur. Alle Karriereziele sind im Einzelspieler erreichbar.
+
+**Prestige** (ab Legend & Level 100, freiwillig, rein kosmetisch): Abzeichen, legendäre Titel, Rahmen, Trophäen.
+
+## 17. Achievements, Titel & Sammelbuch
+
+~40 Achievements in fünf Seltenheiten (Common → Legendary), darunter versteckte. Sie schalten Titel, Kleidung,
+Emotes und Trophäen frei. Ein gewählter Titel erscheint über dem Charakter und im Profil. Das Sammelbuch zeigt
+erhaltene und fehlende Achievements, Titel, Emotes, Trophäen, Kleidungsstile und Profilrahmen.
+Keine Lootboxen, kein Glücksspiel, keine Echtgeld-Mechaniken.
+
+## 18. Online & Multiplayer
+
+* **Accounts** (optional): Registrieren, E-Mail-Bestätigung, Anmelden, Passwort zurücksetzen, eindeutiger
+  Benutzername, öffentliches Profil, Privatsphäre, Konto löschen, Cloud-Speicherstand. Gastmodus bleibt.
+* **Andere Spieler** erscheinen in der Stadt (Instanzen à 20), mit Namen, Titel, Rangabzeichen und Club-Kürzel,
+  flüssig interpoliert. Antippen öffnet ein Kontextmenü (Profil, Freund, Einladungen, Emote, Club, Blockieren,
+  Melden). Echte Spieler sind durch Namensschilder klar von NPCs unterscheidbar.
+* **Social:** Freunde, Anfragen, Suche, Blockieren, Melden, Online-Status (nach Privatsphäre), Einladungen,
+  Live-Benachrichtigungen.
+* **Gemeinsam spielen:** gemeinsames Training und Joggen mit Gruppenziel und Team-Belohnung,
+  Freundschafts-Challenges (Wiederholungen, Rundenzeit, Minigame-Punkte, Wochenpunkte), Emotes und
+  vorgefertigte Kurznachrichten (kein freier Chat).
+* **Ranglisten** (verifizierte Leistungen): Level, Kraft, Ausdauer, schnellste Runde, Minigame, Challenges,
+  Achievements, Saisonpunkte, Clubs – global/Freunde, Allzeit/Saison/Woche, eigene Platzierung.
+* **Saisons** (30 Tage) mit Ligen Bronze → Champion, kosmetische Saisonbelohnungen, Archiv im Profil.
+* **Online-Challenges** täglich/wöchentlich nach Serverzeit – ohne Streak-Druck.
+* **Events** (Marathon-Wochenende, Bankdrück-Championship) mit Kalender, Ort auf der Karte, Ergebnisliste und
+  Belohnungen; neue Events rein datengetrieben.
+* **Community-Ziele** (z. B. gemeinsam 10 000 km laufen) – können die Welt dauerhaft verändern.
+* **Fitness-Clubs** (Gilden) mit Rollen, Einladungen, Beitrittsanfragen, Club-XP, Wochenziel und fairer
+  Club-Rangliste.
+
+Details: [MULTIPLAYER.md](MULTIPLAYER.md), [DATABASE.md](DATABASE.md), [SECURITY.md](SECURITY.md).

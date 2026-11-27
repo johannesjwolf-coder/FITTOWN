@@ -7,13 +7,17 @@ import { getItem } from '../data/items';
 import { MAPS } from '../data/maps';
 import { NPCS } from '../data/npcs';
 import { QUEST_MAP } from '../data/quests';
+import { RECIPE_MAP } from '../data/recipes';
+import { MILESTONE_MAP } from '../data/career';
+import { ACHIEVEMENT_MAP } from '../data/achievements';
+import { PLACE_MAP } from '../data/places';
 import { DAILY_QUEST_MAP } from '../data/quests';
 import { EXERCISE_MAP, MUSCLE_IDS, SKILL_IDS } from '../data/exercises';
 import { createNewGame, SAVE_VERSION } from '../systems/newGame';
 import { initQuests } from '../systems/quests';
 import { emptyNpcState } from '../systems/npcs';
 import { emptyExerciseStats } from '../systems/training';
-import type { DailyQuestState, GameState, InventorySlot, MapId, QuestState, Settings } from '../types/game';
+import type { DailyQuestState, GameState, InventorySlot, MapId, NavTarget, QuestState, Settings } from '../types/game';
 import { clamp } from '../utils/math';
 import { createDefaultStorage, type StorageAdapter } from './storage/StorageAdapter';
 
@@ -218,9 +222,48 @@ export function repairState(raw: unknown): { state: GameState; repaired: string[
   }
   s.npcs = npcs;
 
-  s.unlocks = Array.isArray(raw.unlocks) ? [...new Set(raw.unlocks.filter((u): u is string => typeof u === 'string'))] : [];
+  s.unlocks = Array.isArray(raw.unlocks) ? [...new Set(raw.unlocks.filter((u): u is string => typeof u === 'string' && u.length < 80))] : [];
+  if (!s.unlocks.includes('title:rookie')) s.unlocks.push('title:rookie');
   s.flags = {};
   if (isObj(raw.flags)) for (const [k, v] of Object.entries(raw.flags)) if (typeof v === 'boolean') s.flags[k] = v;
+
+  // ── Version 2: Lebenszeit-Zähler, Karriere, Achievements, Titel, Orte, Wegpunkte ──
+  const lt = isObj(raw.lifetime) ? raw.lifetime : null;
+  const baseLt = base.lifetime;
+  s.lifetime = { ...baseLt };
+  if (lt) {
+    for (const k of Object.keys(baseLt) as (keyof typeof baseLt)[]) {
+      if (k === 'recipesCooked') continue;
+      (s.lifetime as unknown as Record<string, number>)[k] = int(lt[k], (baseLt as unknown as Record<string, number>)[k], 0);
+    }
+    s.lifetime.recipesCooked = Array.isArray(lt.recipesCooked) ? [...new Set(lt.recipesCooked.filter((r): r is string => typeof r === 'string' && r in RECIPE_MAP))] : [];
+  } else {
+    // Migration v1 → v2: sinnvolle Startwerte aus vorhandenen Daten ableiten.
+    s.lifetime.daysPlayed = s.time.day;
+    s.lifetime.questsClaimed = Object.values(s.quests).filter((q) => q.status === 'claimed').length;
+    s.lifetime.npcsTalked = Object.values(s.npcs).reduce((n, x) => n + x.talks, 0);
+    note('Spielstand auf Version 2 aktualisiert');
+  }
+  const career = isObj(raw.career) ? raw.career : null;
+  s.career = {
+    claimedMilestones: career && Array.isArray(career.claimedMilestones) ? [...new Set(career.claimedMilestones.filter((m): m is string => typeof m === 'string' && m in MILESTONE_MAP))] : [],
+    prestige: career ? int(career.prestige, 0, 0, 10) : 0,
+  };
+  s.achievements = {};
+  if (isObj(raw.achievements)) for (const [k, v] of Object.entries(raw.achievements)) if (k in ACHIEVEMENT_MAP) s.achievements[k] = int(v, 1, 1);
+  s.selectedTitle = typeof raw.selectedTitle === 'string' && s.unlocks.includes(`title:${raw.selectedTitle}`) ? raw.selectedTitle : null;
+  s.visitedPlaces = Array.isArray(raw.visitedPlaces) ? [...new Set(raw.visitedPlaces.filter((p): p is string => typeof p === 'string' && p in PLACE_MAP))] : [];
+  s.waypoints = Array.isArray(raw.waypoints)
+    ? raw.waypoints
+        .filter((w): w is Record<string, unknown> => isObj(w) && typeof w.mapId === 'string' && w.mapId in MAPS)
+        .slice(0, 12)
+        .map((w) => ({ id: String(w.id ?? `wp_${Math.random().toString(36).slice(2, 8)}`), mapId: w.mapId as MapId, x: num(w.x, 0, 0, 200), y: num(w.y, 0, 0, 200), label: String(w.label ?? 'Wegpunkt').slice(0, 24) }))
+    : [];
+  const nav = isObj(raw.navTarget) ? raw.navTarget : null;
+  s.navTarget =
+    nav && typeof nav.mapId === 'string' && nav.mapId in MAPS
+      ? { mapId: nav.mapId as MapId, x: num(nav.x, 0, 0, 200), y: num(nav.y, 0, 0, 200), label: String(nav.label ?? 'Ziel').slice(0, 32), kind: (['waypoint', 'place', 'quest', 'event', 'friend'].includes(nav.kind as string) ? nav.kind : 'place') as NavTarget['kind'] }
+      : null;
   s.version = SAVE_VERSION;
   return { state: s, repaired };
 }
@@ -264,6 +307,15 @@ export function parseSave(text: string): ParseResult {
 
 export class SaveService {
   readonly storage: StorageAdapter;
+  private savedListeners: ((state: GameState) => void)[] = [];
+
+  /** Benachrichtigt nach jedem erfolgreichen lokalen Speichern (z. B. für Cloud-Sync). */
+  onSaved(fn: (state: GameState) => void): () => void {
+    this.savedListeners.push(fn);
+    return () => {
+      this.savedListeners = this.savedListeners.filter((f) => f !== fn);
+    };
+  }
 
   constructor(storage: StorageAdapter = createDefaultStorage()) {
     this.storage = storage;
@@ -276,6 +328,13 @@ export class SaveService {
       if (parseSave(prev).ok) await this.storage.write(KEYS.backup, prev).catch(() => undefined);
     }
     await this.storage.write(KEYS.main, serializeSave(state));
+    for (const l of this.savedListeners) {
+      try {
+        l(state);
+      } catch {
+        /* Listener-Fehler dürfen das Speichern nicht beeinträchtigen */
+      }
+    }
   }
 
   /** Lädt den Hauptstand, bei Fehler das Backup. */

@@ -172,6 +172,25 @@ export const OBJECTS: ObjectDef[] = [
     interaction: { kind: 'stretch' },
   },
   { id: 'duck', name: 'Ente', w: 32, h: 32, colliders: [], frames: 2, frameRate: 2 },
+  {
+    id: 'ice_cream_cart',
+    name: 'Eiswagen',
+    w: 64,
+    h: 48,
+    colliders: [r(4, 22, 56, 22)],
+    interaction: { kind: 'shop', category: 'icecream' },
+    interactRect: r(-6, 10, 76, 50),
+  },
+  { id: 'bike_parked', name: 'Fahrrad', w: 32, h: 32, colliders: [r(4, 18, 24, 10)] },
+  {
+    id: 'bus_stop',
+    name: 'Bushaltestelle',
+    w: 64,
+    h: 64,
+    colliders: [r(4, 40, 56, 20)],
+    interaction: { kind: 'sign', title: 'Bushaltestelle', text: 'Linie 3 – Innenstadt (in Planung). Hier warten oft Pendler auf den Bus.' },
+    interactRect: r(0, 30, 64, 40),
+  },
 
   // ─────────────── Zuhause ───────────────
   {

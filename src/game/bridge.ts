@@ -18,6 +18,10 @@ interface BridgeEvents extends Record<string, unknown> {
   fx: { kind: 'levelup' | 'coins' | 'sparkle' };
   /** Spieler auf eine Kachel der aktuellen Karte setzen (Debug/Tests). */
   teleport: { x: number; y: number };
+  /** Emote über dem eigenen Charakter anzeigen. */
+  emote: { emoteId: string };
+  /** Jogging-Rundenstart (für servervalidierte Rundenzeiten). */
+  lapStart: Record<string, never>;
 }
 
 class GameBridge {
@@ -47,6 +51,10 @@ class GameBridge {
 
   fx(kind: BridgeEvents['fx']['kind']): void {
     this.events.emit('fx', { kind });
+  }
+
+  emote(emoteId: string): void {
+    this.events.emit('emote', { emoteId });
   }
 
   /** Debug/Tests: Spieler auf Kachel (x, y) der aktuellen Karte setzen. */

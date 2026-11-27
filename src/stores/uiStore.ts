@@ -23,7 +23,21 @@ export type PanelId =
   | 'wardrobe'
   | 'bed'
   | 'job'
-  | 'help';
+  | 'help'
+  // 2.0
+  | 'worldmap'
+  | 'social'
+  | 'leaderboards'
+  | 'career'
+  | 'season'
+  | 'events'
+  | 'clubs'
+  | 'collection'
+  | 'notifications'
+  | 'account'
+  | 'playerProfile'
+  | 'community'
+  | 'activity';
 
 export interface PanelState {
   id: PanelId;
@@ -31,6 +45,20 @@ export interface PanelState {
   exerciseId?: string;
   /** Küche: true = nur Essen (Kühlschrank/Tisch), false = Kochen. */
   kitchenTab?: 'cook' | 'eat' | 'pantry';
+  /** 2.0: Kontext für Online-Panels. */
+  playerId?: string;
+  clubId?: string;
+  eventId?: string;
+  activityId?: string;
+  tab?: string;
+}
+
+/** Kontextmenü beim Antippen eines anderen Spielers in der Welt. */
+export interface PlayerMenuState {
+  userId: string;
+  /** Bildschirmkoordinaten (CSS-Pixel) */
+  x: number;
+  y: number;
 }
 
 export interface DialogOption {
@@ -105,6 +133,11 @@ interface UiState {
   tutorialOpen: boolean;
   fading: boolean;
   confirm: { title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null;
+  playerMenu: PlayerMenuState | null;
+  emoteWheel: boolean;
+  minimapCollapsed: boolean;
+  /** Grosses Overlay bei Karriere-Rangaufstieg. */
+  rankUp: { tier: string } | null;
 
   setScreen: (s: Screen) => void;
   openPanel: (p: PanelState) => void;
@@ -124,6 +157,10 @@ interface UiState {
   setTutorial: (open: boolean) => void;
   setFading: (f: boolean) => void;
   askConfirm: (c: UiState['confirm']) => void;
+  setPlayerMenu: (m: PlayerMenuState | null) => void;
+  setEmoteWheel: (open: boolean) => void;
+  setMinimapCollapsed: (c: boolean) => void;
+  showRankUp: (tier: string | null) => void;
   resetForMenu: () => void;
 }
 
@@ -144,6 +181,10 @@ export const useUiStore = create<UiState>()(
     tutorialOpen: false,
     fading: false,
     confirm: null,
+    playerMenu: null,
+    emoteWheel: false,
+    minimapCollapsed: false,
+    rankUp: null,
 
     setScreen: (screen) => set({ screen }),
     openPanel: (panel) => set({ panel, dialog: null }),
@@ -176,12 +217,18 @@ export const useUiStore = create<UiState>()(
     setTutorial: (tutorialOpen) => set({ tutorialOpen }),
     setFading: (fading) => set({ fading }),
     askConfirm: (confirm) => set({ confirm }),
+    setPlayerMenu: (playerMenu) => set({ playerMenu }),
+    setEmoteWheel: (emoteWheel) => set({ emoteWheel }),
+    setMinimapCollapsed: (minimapCollapsed) => set({ minimapCollapsed }),
+    showRankUp: (tier) => set({ rankUp: tier ? { tier } : null }),
     resetForMenu: () =>
-      set({ panel: null, dialog: null, minigame: null, prompt: null, levelUp: null, sleepSummary: null, jog: null, tutorialOpen: false, confirm: null }),
+      set({ panel: null, dialog: null, minigame: null, prompt: null, levelUp: null, sleepSummary: null, jog: null, tutorialOpen: false, confirm: null, playerMenu: null, emoteWheel: false, rankUp: null }),
   })),
 );
 
 /** Ist die Spielwelt blockiert (keine Bewegung, keine Zeit)? */
-export function isWorldBlocked(s: Pick<UiState, 'panel' | 'dialog' | 'minigame' | 'levelUp' | 'sleepSummary' | 'tutorialOpen' | 'confirm' | 'fading' | 'screen'> = useUiStore.getState()): boolean {
-  return Boolean(s.screen !== 'game' || s.panel || s.dialog || s.minigame || s.levelUp || s.sleepSummary || s.tutorialOpen || s.confirm || s.fading);
+export function isWorldBlocked(
+  s: Pick<UiState, 'panel' | 'dialog' | 'minigame' | 'levelUp' | 'sleepSummary' | 'tutorialOpen' | 'confirm' | 'fading' | 'screen' | 'rankUp'> = useUiStore.getState(),
+): boolean {
+  return Boolean(s.screen !== 'game' || s.panel || s.dialog || s.minigame || s.levelUp || s.sleepSummary || s.tutorialOpen || s.confirm || s.fading || s.rankUp);
 }

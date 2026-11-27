@@ -9,3 +9,10 @@ playwright-report
 .vite
 *.tsbuildinfo
 .netlify
+.env
+.env.local
+.env.*.local
+supabase/.temp
+supabase/.branches
+dist-online
+tests/e2e/.supabase-local.json

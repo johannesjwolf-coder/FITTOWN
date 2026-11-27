@@ -131,7 +131,7 @@ export function claimQuest(state: GameState, questId: string): Result {
   const marked: GameState = { ...state, quests: { ...state.quests, [questId]: { ...cur, status: 'claimed' } } };
   const r = grantReward(marked, def.reward);
   if (!r.ok) return r;
-  return { ...r, message: `Belohnung erhalten: ${describeReward(def.reward)}` };
+  return { ...r, events: [{ type: 'quest_claimed', questId, daily: false }], message: `Belohnung erhalten: ${describeReward(def.reward)}` };
 }
 
 export function claimDailyQuest(state: GameState, index: number): Result {
@@ -145,7 +145,7 @@ export function claimDailyQuest(state: GameState, index: number): Result {
   const marked: GameState = { ...state, dailyQuests: { ...state.dailyQuests, quests } };
   const r = grantReward(marked, t.reward);
   if (!r.ok) return r;
-  return { ...r, message: `Belohnung erhalten: ${describeReward(t.reward)}` };
+  return { ...r, events: [{ type: 'quest_claimed', questId: t.id, daily: true }], message: `Belohnung erhalten: ${describeReward(t.reward)}` };
 }
 
 export function describeReward(r: QuestReward): string {

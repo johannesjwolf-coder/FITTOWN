@@ -24,7 +24,14 @@ import { applyQuestEvents, claimDailyQuest, claimQuest } from '../systems/quests
 import { advanceTime, canSleepNow, detectTimeSignals, sleepUntilMorning, type TimeContext } from '../systems/time';
 import { beginSet, canStartSet, completeSet, finishSession, minigameDifficulty } from '../systems/training';
 import { changeOutfit, equipItem, isEquipped, unequipItem, wearClothingItem } from '../systems/wardrobe';
-import type { ActiveTraining, Appearance, ClothingSlot, GameEvent, GameState, Result, SetOutcome, SetResult, Settings, WorldPosition } from '../types/game';
+import type { ActiveTraining, Appearance, ClothingSlot, GameEvent, GameState, NavTarget, Result, SetOutcome, SetResult, Settings, Waypoint, WorldPosition } from '../types/game';
+import { PLACE_MAP } from '../data/places';
+import { EMOTE_MAP, RARITY_INFO } from '../data/achievements';
+import { applyLifetime } from '../systems/lifetime';
+import { unlockAchievements } from '../systems/achievements';
+import { claimableMilestones, claimMilestone, grantTierRewards, prestige as doPrestige, selectTitle as doSelectTitle } from '../systems/career';
+import { getOnlineCounters, onlineHooks } from '../online/hooks';
+import type { LocalReward } from '../online/types';
 import { useUiStore, type MinigameRequest } from './uiStore';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -91,6 +98,24 @@ interface GameStore {
   talkTo: (npcId: string) => void;
   finishShift: (correct: number, total: number) => boolean;
 
+  // Welt & Navigation (2.0)
+  addWalked: (meters: number) => void;
+  visitPlace: (placeId: string) => void;
+  setNavTarget: (target: NavTarget | null) => void;
+  addWaypoint: (wp: Omit<Waypoint, 'id'>) => void;
+  removeWaypoint: (id: string) => void;
+  petAnimal: (name: string) => void;
+
+  // Karriere & Sammlung (2.0)
+  claimMilestone: (id: string) => boolean;
+  prestige: () => boolean;
+  selectTitle: (titleId: string | null) => boolean;
+  /** Online-Belohnung lokal anwenden (idempotent über sourceKey). */
+  applyLocalReward: (reward: LocalReward, sourceKey: string, label: string) => boolean;
+  /** Online-Zähler haben sich geändert → Online-Achievements prüfen. */
+  refreshProgress: () => void;
+  useEmote: (emoteId: string, quick?: number) => boolean;
+
   // Quests
   claimQuest: (questId: string) => boolean;
   claimDaily: (index: number) => boolean;
@@ -143,6 +168,35 @@ function giveFeedback(prev: GameState, next: GameState, events: GameEvent[]) {
 
 let lastAutosave = 0;
 
+/**
+ * Wendet Ereignisse auf alle Fortschrittssysteme an: Quests → Lebenszeit-Zähler → Achievements → Karrierestufen.
+ */
+function processEvents(state: GameState, events: GameEvent[]) {
+  let next = applyQuestEvents(state, events);
+  next = applyLifetime(next, events);
+  const ach = unlockAchievements(next, getOnlineCounters());
+  next = ach.state;
+  if (ach.unlocked.length) next = applyQuestEvents(next, ach.events);
+  const tiers = grantTierRewards(next);
+  next = tiers.state;
+  return { state: next, unlocked: ach.unlocked, newTiers: tiers.newTiers };
+}
+
+function progressFeedback(prev: GameState, next: GameState, unlocked: ReturnType<typeof processEvents>['unlocked'], newTiers: ReturnType<typeof processEvents>['newTiers']) {
+  for (const a of unlocked) {
+    ui().toast(`Achievement freigeschaltet: ${a.name} (${RARITY_INFO[a.rarity].name})`, 'record', a.icon);
+    audio.play('reward');
+  }
+  if (newTiers.length) {
+    const top = newTiers[newTiers.length - 1];
+    ui().showRankUp(top.id);
+    audio.play('levelup');
+  }
+  // Neue abholbare Meilensteine (einmalig melden)
+  const before = new Set(claimableMilestones(prev).map((m) => m.id));
+  for (const m of claimableMilestones(next)) if (!before.has(m.id)) ui().toast(`Karriere-Meilenstein erreicht: ${m.title} – in „Road to Legend“ abholen!`, 'quest', 'career');
+}
+
 export const useGameStore = create<GameStore>()(
   subscribeWithSelector((set, get) => {
     /**
@@ -158,9 +212,12 @@ export const useGameStore = create<GameStore>()(
         }
         return false;
       }
-      const next = applyQuestEvents(result.state, result.events);
+      const processed = processEvents(result.state, result.events);
+      const next = processed.state;
       set({ game: next });
       giveFeedback(prev, next, result.events);
+      progressFeedback(prev, next, processed.unlocked, processed.newTiers);
+      onlineHooks.emit('progressChanged', {});
       if (result.message && !opts.silent) ui().toast(result.message, opts.toastKind ?? 'success');
       if (opts.sound) audio.play(opts.sound);
       handleTimeSignals(prev, next);
@@ -187,7 +244,7 @@ export const useGameStore = create<GameStore>()(
       bridge.setJogging(false);
       const { state, summary } = sleepUntilMorning(g, { collapsed: true });
       const pos = spawnPosition('home', 'bed');
-      set({ game: { ...applyQuestEvents(state, [{ type: 'slept' }]), world: { mapId: 'home', ...pos } } });
+      set({ game: { ...processEvents(state, [{ type: 'slept' }]).state, world: { mapId: 'home', ...pos } } });
       bridge.requestTravel('home', 'bed');
       ui().showSleepSummary(summary);
       audio.play('sleep');
@@ -282,7 +339,9 @@ export const useGameStore = create<GameStore>()(
       cook: (recipeId, prefer) => {
         const g = get().game;
         if (!g) return false;
-        return commit(cookRecipe(g, recipeId, prefer), { save: true, sound: 'cook' });
+        const ok = commit(cookRecipe(g, recipeId, prefer), { save: true, sound: 'cook' });
+        if (ok) onlineHooks.emit('cooked', { recipeId });
+        return ok;
       },
 
       takeFreeMeal: () => {
@@ -294,7 +353,9 @@ export const useGameStore = create<GameStore>()(
       changeOutfit: (appearance) => {
         const g = get().game;
         if (!g) return false;
-        return commit(changeOutfit(g, appearance), { save: true, sound: 'cloth' });
+        const ok = commit(changeOutfit(g, appearance), { save: true, sound: 'cloth' });
+        if (ok) onlineHooks.emit('appearanceChanged', {});
+        return ok;
       },
 
       openTraining: (exerciseId) => {
@@ -328,6 +389,7 @@ export const useGameStore = create<GameStore>()(
         set({ game: r.state });
         const ex = EXERCISE_MAP[t.exerciseId];
         const diff = minigameDifficulty(r.state, t.exerciseId, t.loadIndex);
+        onlineHooks.emit('setStart', { exerciseId: t.exerciseId, loadIndex: t.loadIndex });
         return {
           ok: true,
           request: { type: ex.minigame, exerciseId: ex.id, loadIndex: t.loadIndex, intensity: diff.intensity, staminaBonus: diff.staminaBonus, reps: ex.repsPerSet },
@@ -344,6 +406,7 @@ export const useGameStore = create<GameStore>()(
           return null;
         }
         commit({ ok: true, state: r.state, events: r.events }, { silent: true });
+        onlineHooks.emit('setFinish', { result });
         set({
           activeTraining: {
             ...t,
@@ -378,7 +441,7 @@ export const useGameStore = create<GameStore>()(
         }
         const { state, summary } = sleepUntilMorning(g);
         const pos = spawnPosition('home', 'bed');
-        const next = applyQuestEvents(state, [{ type: 'slept' }]);
+        const next = processEvents(state, [{ type: 'slept' }]).state;
         set({ game: { ...next, world: { mapId: 'home', ...pos } }, activeTraining: null });
         bridge.requestTravel('home', 'bed', true);
         ui().showSleepSummary(summary);
@@ -431,13 +494,14 @@ export const useGameStore = create<GameStore>()(
       jogLap: (seconds) => {
         const g = get().game;
         if (!g) return;
-        commit(completeLap(g, seconds), { sound: 'lap' });
+        if (commit(completeLap(g, seconds), { sound: 'lap' })) onlineHooks.emit('lapFinish', { seconds });
       },
 
       endJog: (laps) => {
         const g = get().game;
         if (!g) return;
         commit(finishRun(g, laps), { save: true, silent: true });
+        onlineHooks.emit('runEnd', { laps });
       },
 
       talkTo: (npcId) => {
@@ -449,7 +513,111 @@ export const useGameStore = create<GameStore>()(
       finishShift: (correct, total) => {
         const g = get().game;
         if (!g) return false;
-        return commit(completeShift(g, correct, total), { save: true, sound: 'coin' });
+        const ok = commit(completeShift(g, correct, total), { save: true, sound: 'coin' });
+        if (ok) onlineHooks.emit('shiftFinish', { correct, total });
+        return ok;
+      },
+
+      addWalked: (meters) => {
+        const g = get().game;
+        if (!g || meters <= 0) return;
+        set({ game: { ...g, lifetime: { ...g.lifetime, walkedMeters: g.lifetime.walkedMeters + Math.round(meters) } } });
+      },
+
+      visitPlace: (placeId) => {
+        const g = get().game;
+        const place = PLACE_MAP[placeId];
+        if (!g || !place || g.visitedPlaces.includes(placeId)) return;
+        commit({ ok: true, state: { ...g, visitedPlaces: [...g.visitedPlaces, placeId] }, events: [] }, { silent: true });
+        ui().toast(`Neuer Ort entdeckt: ${place.name}`, 'success', 'compass');
+        audio.play('pickup');
+      },
+
+      setNavTarget: (target) => {
+        const g = get().game;
+        if (!g) return;
+        set({ game: { ...g, navTarget: target } });
+        if (target) ui().toast(`Navigation: ${target.label}`, 'info', 'flag');
+      },
+
+      addWaypoint: (wp) => {
+        const g = get().game;
+        if (!g) return;
+        const id = `wp_${Date.now().toString(36)}`;
+        const waypoints = [...g.waypoints, { ...wp, id }].slice(-12);
+        set({ game: { ...g, waypoints } });
+      },
+
+      removeWaypoint: (id) => {
+        const g = get().game;
+        if (!g) return;
+        const navTarget = g.navTarget?.kind === 'waypoint' && g.waypoints.find((w) => w.id === id && w.mapId === g.navTarget?.mapId && w.x === g.navTarget?.x) ? null : g.navTarget;
+        set({ game: { ...g, waypoints: g.waypoints.filter((w) => w.id !== id), navTarget } });
+      },
+
+      petAnimal: (name) => {
+        const g = get().game;
+        if (!g) return;
+        const needs = { ...g.needs, wellbeing: Math.min(100, g.needs.wellbeing + 2) };
+        commit({ ok: true, state: { ...g, needs, lifetime: { ...g.lifetime, animalsPetted: g.lifetime.animalsPetted + 1 } }, events: [] }, { silent: true });
+        ui().toast(`Du streichelst ${name}. So flauschig!`, 'success', 'heart');
+        audio.play('relax');
+      },
+
+      claimMilestone: (id) => {
+        const g = get().game;
+        if (!g) return false;
+        return commit(claimMilestone(g, id), { save: true, sound: 'reward' });
+      },
+
+      prestige: () => {
+        const g = get().game;
+        if (!g) return false;
+        const ok = commit(doPrestige(g), { save: true, sound: 'levelup' });
+        if (ok) bridge.fx('levelup');
+        return ok;
+      },
+
+      selectTitle: (titleId) => {
+        const g = get().game;
+        if (!g) return false;
+        const ok = commit(doSelectTitle(g, titleId), { save: true, sound: 'equip' });
+        if (ok) onlineHooks.emit('titleChanged', { titleId });
+        return ok;
+      },
+
+      applyLocalReward: (reward, sourceKey, label) => {
+        const g = get().game;
+        if (!g) return false;
+        const flag = `reward:${sourceKey}`;
+        if (g.flags[flag]) return false;
+        const next: GameState = {
+          ...g,
+          flags: { ...g.flags, [flag]: true },
+          player: { ...g.player, coins: g.player.coins + Math.max(0, Math.round(reward.coins || 0)) },
+          unlocks: [...new Set([...g.unlocks, ...reward.unlocks.filter((u) => /^(title|style|emote|trophy|frame):[a-z0-9_]+$/.test(u))])],
+        };
+        return commit({ ok: true, state: next, events: [], message: `${label}${reward.coins ? ` (+${reward.coins} Coins)` : ''}` }, { save: true, sound: 'reward' });
+      },
+
+      refreshProgress: () => {
+        const g = get().game;
+        if (!g) return;
+        commit({ ok: true, state: g, events: [] }, { silent: true });
+      },
+
+      useEmote: (emoteId, quick) => {
+        const g = get().game;
+        const def = EMOTE_MAP[emoteId];
+        if (!g || !def) return false;
+        if (!def.base && !g.unlocks.includes(`emote:${emoteId}`)) {
+          ui().toast('Dieses Emote ist noch nicht freigeschaltet.', 'error');
+          return false;
+        }
+        set({ game: { ...g, lifetime: { ...g.lifetime, emotesUsed: g.lifetime.emotesUsed + 1 } } });
+        onlineHooks.emit('emote', { emoteId, quick });
+        bridge.emote(emoteId);
+        return true;
       },
 
       claimQuest: (questId) => {

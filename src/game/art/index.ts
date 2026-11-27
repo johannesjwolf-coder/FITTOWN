@@ -12,6 +12,8 @@ import { INTERIOR_DRAWERS } from './interior';
 import { ICON_DRAWERS } from './icons';
 import { ICON_SIZE } from './iconSpec';
 import { drawCharacterSheet as drawSheet, drawCharacterFrame as drawFrame } from './character';
+import { CREATURE_DRAWERS } from './creatures';
+import { CREATURE_MAP } from './creatureSpec';
 import type { CharAnim } from './characterSpec';
 import type { Facing } from '../../types/game';
 
@@ -77,4 +79,12 @@ export function drawCharacterSheet(appearance: Appearance): HTMLCanvasElement {
 
 export function drawCharacterFrame(p: Px, appearance: Appearance, anim: CharAnim, dir: Facing | null, i: number): void {
   drawFrame(p, appearance, anim, dir, i);
+}
+
+/** 2.0: Tier-/Fahrzeug-/Effekt-Frame zeichnen (Canvas-Grösse laut creatureSpec). */
+export function drawCreatureFrame(p: Px, id: string, frame: number): void {
+  const d = CREATURE_DRAWERS[id];
+  const spec = CREATURE_MAP[id];
+  if (d) d(p, frame);
+  else placeholder(p, spec?.w ?? 16, spec?.h ?? 16);
 }

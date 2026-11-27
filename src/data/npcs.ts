@@ -4,6 +4,7 @@
  */
 import type { NpcDef } from '../types/game';
 import { DEFAULT_APPEARANCE } from './appearance';
+import type { ScheduleEntry } from './ambient';
 
 export const NPCS: NpcDef[] = [
   {
@@ -160,6 +161,156 @@ export const NPCS: NpcDef[] = [
     ],
     behavior: { kind: 'wander', radius: 2 },
   },
+  {
+    id: 'gina',
+    name: 'Gina',
+    role: 'Eisverkäuferin',
+    personality: 'Sonnig, schlagfertig, kennt jede Eissorte.',
+    mapId: 'park',
+    x: 21,
+    y: 25,
+    facing: 'right',
+    appearance: {
+      ...DEFAULT_APPEARANCE,
+      bodyType: 'regular',
+      skinTone: 'skin3',
+      hairStyle: 'bun',
+      hairColor: 'rose',
+      top: 'tshirt',
+      topColor: 'pink',
+      bottom: 'shorts',
+      bottomColor: 'white',
+      shoes: 'sneakers',
+      shoesColor: 'mint',
+      accessory: 'cap',
+      accessoryColor: 'mint',
+    },
+    greeting: 'Hallo! Ich bin Gina. Ab Mittag steht mein Eiswagen hier im Park – Fruchteis macht glücklich, versprochen!',
+    lines: [
+      { text: 'Mango-Maracuja ist heute der Renner.' },
+      { text: 'Nach dem Laufen schmeckt Eis doppelt so gut.' },
+      { text: 'Lina holt sich jeden Mittag ein Zitroneneis.' },
+      { text: 'Wenn es kühl wird, packe ich zusammen. Bis morgen!', hours: [18, 19] },
+    ],
+    behavior: { kind: 'idle' },
+  },
+  {
+    id: 'paul',
+    name: 'Gärtner Paul',
+    role: 'Stadtgärtner',
+    personality: 'Ruhig, geduldig, spricht gern über Pflanzen.',
+    mapId: 'town',
+    x: 35,
+    y: 29,
+    facing: 'down',
+    appearance: {
+      ...DEFAULT_APPEARANCE,
+      bodyType: 'strong',
+      skinTone: 'skin4',
+      hairStyle: 'buzz',
+      hairColor: 'brown',
+      top: 'longsleeve',
+      topColor: 'forest',
+      bottom: 'joggers',
+      bottomColor: 'sand',
+      shoes: 'sneakers',
+      shoesColor: 'charcoal',
+      accessory: 'cap',
+      accessoryColor: 'mustard',
+    },
+    greeting: 'Grüss dich! Ich bin Paul und kümmere mich um den Stadtgarten. Wenn du was blühen siehst – das war ich.',
+    lines: [
+      { text: 'Die Kirschbäume blühen dieses Jahr besonders früh.' },
+      { text: 'Die Enten im Teich sind meine heimlichen Chefs.' },
+      { text: 'Wer viel draussen ist, ist besser gelaunt. Glaub mir.' },
+      { text: 'Frühmorgens giesse ich die Beete, bevor die Sonne zu stark wird.', hours: [7, 10] },
+    ],
+    behavior: { kind: 'wander', radius: 3 },
+  },
 ];
+
+const TRACK_OUTER: [number, number][] = [
+  [9, 21],
+  [30, 21],
+  [33, 18],
+  [33, 10],
+  [30, 7],
+  [9, 7],
+  [6, 10],
+  [6, 18],
+];
+const TRACK_INNER: [number, number][] = [
+  [10, 22],
+  [29, 22],
+  [34, 18],
+  [34, 10],
+  [29, 6],
+  [10, 6],
+  [5, 10],
+  [5, 18],
+];
+
+/**
+ * Tagesabläufe der wichtigen NPCs (persönliche Spielzeit). Ohne passenden Eintrag ist der NPC "zu Hause"
+ * (nicht sichtbar). NPCs kommen über Türen/Kartenränder und gehen auch wieder darüber.
+ */
+export const NPC_SCHEDULES: Record<string, ScheduleEntry[]> = {
+  mara: [
+    { from: 7, to: 12, mapId: 'gym', activity: { kind: 'work', x: 20, y: 10, facing: 'down', wander: 1 } },
+    { from: 12, to: 13, mapId: 'gym', activity: { kind: 'train', px: 192, py: 186 } },
+    { from: 13, to: 20, mapId: 'gym', activity: { kind: 'work', x: 20, y: 10, facing: 'down', wander: 1 } },
+    { from: 20, to: 21.5, mapId: 'park', activity: { kind: 'jog', path: TRACK_INNER, speed: 78 } },
+  ],
+  theo: [
+    { from: 8, to: 12.5, mapId: 'market', activity: { kind: 'work', x: 14, y: 8, facing: 'down' } },
+    { from: 12.5, to: 13.5, mapId: 'town', activity: { kind: 'sit', bench: [26, 24], seat: 0 } },
+    { from: 13.5, to: 20.5, mapId: 'market', activity: { kind: 'work', x: 14, y: 8, facing: 'down' } },
+    { from: 20.5, to: 21.25, mapId: 'town', activity: { kind: 'wander', x: 9, y: 27.5, radius: 2 } },
+  ],
+  lina: [
+    { from: 6.5, to: 11, mapId: 'park', activity: { kind: 'jog', path: TRACK_OUTER, speed: 74 } },
+    { from: 11, to: 13, mapId: 'park', activity: { kind: 'sit', bench: [26, 18], seat: 1 } },
+    { from: 13, to: 15.5, mapId: 'town', activity: { kind: 'wander', x: 29.5, y: 24, radius: 2 } },
+    { from: 15.5, to: 20.5, mapId: 'park', activity: { kind: 'jog', path: TRACK_OUTER, speed: 74 } },
+    { from: 20.5, to: 22, mapId: 'park', activity: { kind: 'wander', x: 11.5, y: 13.5, radius: 2 } },
+  ],
+  jonas: [
+    { from: 7.5, to: 12, mapId: 'town', activity: { kind: 'garden', x: 16, y: 10.5, radius: 1.5 } },
+    {
+      from: 14,
+      to: 17,
+      mapId: 'town',
+      activity: {
+        kind: 'walk_dog',
+        dog: 'Balu',
+        path: [
+          [25, 20],
+          [32, 20.6],
+          [41, 21],
+          [41, 22.2],
+          [32, 23],
+          [26, 26],
+        ],
+      },
+    },
+    { from: 17, to: 20, mapId: 'town', activity: { kind: 'sit', bench: [27, 11], seat: 1 } },
+  ],
+  gina: [{ from: 12, to: 19, mapId: 'park', activity: { kind: 'work', x: 21, y: 25, facing: 'right' } }],
+  paul: [
+    { from: 7.5, to: 12, mapId: 'town', activity: { kind: 'garden', x: 35, y: 29.5, radius: 3 } },
+    { from: 12, to: 13, mapId: 'town', activity: { kind: 'sit', bench: [30, 24], seat: 0 } },
+    { from: 13, to: 17, mapId: 'town', activity: { kind: 'garden', x: 36, y: 20.6, radius: 4 } },
+  ],
+};
+
+/** Wohin ein NPC "nach Hause" geht (Ausgangs-ID der Stadt), wenn kein Termin ansteht. */
+export const NPC_HOME_EXIT: Record<string, string> = {
+  mara: 'north',
+  theo: 'west_s',
+  lina: 'east_n',
+  jonas: 'house_jonas',
+  gina: 'east_s',
+  paul: 'east_s',
+};
 
 export const NPC_MAP: Record<string, NpcDef> = Object.fromEntries(NPCS.map((n) => [n.id, n]));

@@ -17,6 +17,31 @@ Spielbarer Kern-Loop: Zuhause verlassen → einkaufen → kochen/essen → train
 - [x] Lokale Speicherstände (Autosave, Backup, Export/Import, Validierung, Migration)
 - [x] Responsive UI, Touch-Steuerung, PWA, synthetisiertes Audio
 
+## FitTown 2.0 – Multiplayer & Living World
+
+| Phase | Inhalt | Status |
+| --- | --- | --- |
+| 1 – Living World | Minimap, Weltkarte & Navigation, NPC-Tagesabläufe mit A*, Passanten, Tiere, Atmosphäre, Performance | ✅ |
+| 2 – Online-Grundlage | Supabase-Schema mit RLS, Accounts, Profile, Cloud-Speicherstand, Migration lokaler Stände | ✅ |
+| 3 – Multiplayer | Instanzen, Presence, Positions-Sync mit Interpolation, Freunde, Einladungen, gemeinsames Training/Joggen, Emotes | ✅ |
+| 4 – Progression & Wettbewerb | Road to Legend, 5 Karrierepfade, verifizierte Ranglisten, Saisons & Ligen, Online-Challenges, Achievements, Titel | ✅ |
+| 5 – Community & Endgame | Clubs, Community-Ziele, Events (Marathon, Bankdrück-Championship), Prestige | ✅ |
+| 5b – Immobilien & eigenes Fitnessstudio | siehe unten | geplant |
+| 6 – Polishing | UI, Mobile, Sounds, Tests, Sicherheitsprüfung, Deployment | ✅ (laufend) |
+
+### Endgame: Immobilien & eigenes Fitnessstudio (geplant, modular)
+
+1. **Wohnungs-Upgrades:** grössere Wohnung → Haus (neue Interior-Karten, Kauf mit Coins, Entrepreneur-Pfad).
+2. **Home-Gym:** eigene Geräte kaufen und im Zuhause platzieren (Grid-Möbelsystem, persistiert im Spielstand).
+3. **Grundstück & eigenes Studio:** Grundstück an der Baustelle Ost erwerben, kleines Studio eröffnen.
+4. **Studio-Management:** Geräte kaufen/erweitern, Personal (NPC-Trainer) einstellen, NPC-Kunden mit
+   Tagesablauf, Einnahmen pro Spieltag, Bewertungen/Besucherzahlen, Dekoration.
+5. **Online:** eigenes Studio für Freunde/Club öffnen (eigene Realtime-Instanz), kosmetische Auszeichnungen,
+   Studio-Rangliste (Besucher/Bewertung, fair normiert).
+
+Datenmodell-Vorbereitung: Entrepreneur-Meilensteine (`ent_6` „Investor“), `lifetime.coinsEarned`,
+Titel „Gym Tycoon“. Serverseitig: `properties`, `gyms`, `gym_equipment`, `gym_visits` (neue Migrationen).
+
 ## Phase 2 – Mehr Leben (v0.2)
 
 - [ ] Vollständiger Skilltree (Krafttraining, Ausdauer, Ernährung & Kochen, Regeneration, Alltag & Wirtschaft)

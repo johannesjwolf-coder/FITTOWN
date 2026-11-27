@@ -61,6 +61,17 @@ export const ITEMS: ItemDef[] = [
     consumable: { effects: { regeneration: 10, energy: 4 }, minutes: 5 },
   },
   {
+    id: 'fruit_ice',
+    name: 'Fruchteis',
+    description: 'Erfrischendes Fruchteis vom Eiswagen im Park. Macht gute Laune.',
+    category: 'consumable',
+    icon: 'fruit_ice',
+    price: 6,
+    stackSize: 20,
+    shopCategory: 'icecream',
+    consumable: { effects: { wellbeing: 12, satiety: 6, energy: 2 }, minutes: 5 },
+  },
+  {
     id: 'herbal_tea',
     name: 'Kräutertee',
     description: 'Beruhigender Tee. Gut für das Wohlbefinden.',
@@ -143,6 +154,7 @@ export const SHOP_CATEGORY_LABELS: Record<NonNullable<ItemDef['shopCategory']>, 
   cool: 'Kühlregal',
   produce: 'Obst & Gemüse',
   snacks: 'Snacks & Getränke',
+  icecream: 'Eiswagen',
 };
 
 export const ITEM_CATEGORY_LABELS: Record<ItemDef['category'], string> = {

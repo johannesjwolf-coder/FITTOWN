@@ -866,6 +866,799 @@ const cart = icon((p) => {
   p.rect(11, 13, 2, 2, '#4a4651');
 });
 
+// ───────────────────────────── 2.0: Karten-Icons ─────────────────────────────
+
+/** Runde Kartenmarke mit Kategoriefarbe und hellem Symbol (gut lesbar auf grüner Karte). */
+function mapDisc(color: string, glyph: string[], glyphColor = WHITE, ring = shade(color, 0.3)): IconDrawer {
+  return icon((p) => {
+    p.circle(8, 8, 7, shadow(color, 0.2));
+    p.circle(8, 8, 6, color);
+    shape(p, (x, y) => Math.hypot(x - 8, y - 8) <= 6.2 && Math.hypot(x - 7, y - 7) > 5.2 && x < 8 && y < 8, ring, 0, 0, 16, 16);
+    const gw = glyph[0].length;
+    const gh = glyph.length;
+    p.sprite(Math.round(8 - gw / 2), Math.round(8 - gh / 2), glyph, { '#': glyphColor, o: shadow(color, 0.35), y: GOLD, r: PAL.red, b: '#5c9bd6' });
+  });
+}
+
+const G_HOUSE = ['...#...', '..###..', '.#####.', '#######', '.##.##.', '.##.##.', '.#####.'];
+const G_DUMBBELL = ['#.....#', '##...##', '#######', '##...##', '#.....#'];
+const G_CART = ['#......', '.######', '.#####.', '.####..', '.......', '..#..#.'];
+const G_TREE = ['..###..', '.#####.', '#######', '.#####.', '...#...', '...#...'];
+const G_FOUNTAIN = ['...#...', '..#.#..', '.#...#.', '...#...', '#######', '.#####.'];
+const G_DROP = ['...#...', '..###..', '.#####.', '#######', '#######', '.#####.', '..###..'];
+const G_OVAL = ['.#####.', '#.....#', '#.....#', '#.....#', '.#####.'];
+const G_FLOWER = ['.#.#.', '##y##', '.#.#.', '..#..', '.##..', '..#..'];
+const G_CONE = ['...#...', '..#r#..', '..###..', '.#r#r#.', '.#####.', '#######'];
+const G_ARROW = ['...#...', '..###..', '.#####.', '...#...', '...#...', '...#...'];
+const G_PERSON = ['..###..', '..###..', '...#...', '.#####.', '#.###.#', '..#.#..', '..#.#..'];
+const G_BANG = ['##', '##', '##', '##', '..', '##'];
+const G_STAR = ['...#...', '...#...', '#######', '.#####.', '..###..', '.##.##.', '.#...#.'];
+const G_BAG = ['..###..', '.#...#.', '#######', '#######', '#######', '#######'];
+
+const mapFlag = icon((p) => {
+  p.rect(4, 1, 2, 14, '#6b4024');
+  p.vline(4, 1, 14, '#8a5a3a');
+  poly(
+    p,
+    [
+      [6, 2],
+      [14, 4.5],
+      [6, 8],
+    ],
+    PAL.red,
+  );
+  p.hline(6, 3, 5, shade(PAL.red, 0.25));
+  p.ellipse(5, 14, 3, 1, 'rgba(40,30,50,0.35)');
+});
+
+const MAP_ICONS: Record<string, IconDrawer> = {
+  map_home: mapDisc(PAL.roofRed, G_HOUSE),
+  map_gym: mapDisc('#4c6b8c', G_DUMBBELL),
+  map_market: mapDisc('#4f8f4a', G_CART),
+  map_park: mapDisc('#3f7a52', G_TREE),
+  map_house: mapDisc('#9a8a7a', G_HOUSE),
+  map_plaza: mapDisc('#c2a46e', G_FOUNTAIN),
+  map_water: mapDisc('#3f8fbf', G_DROP),
+  map_track: mapDisc('#c4664a', G_OVAL),
+  map_nature: mapDisc('#6aa24f', G_FLOWER, '#f2a7b8'),
+  map_construction: mapDisc('#e8904a', G_CONE, WHITE),
+  map_door: mapDisc('#7a5134', G_ARROW),
+  map_npc: mapDisc('#e2b14a', G_PERSON, '#4a3b32'),
+  map_friend: mapDisc('#4fae5a', G_PERSON),
+  map_player_other: mapDisc('#4a86c0', G_PERSON),
+  map_quest: mapDisc('#f2c94c', G_BANG, '#8a5a1a'),
+  map_event: mapDisc('#c25a9a', G_STAR, '#fbe7a1'),
+  map_waypoint: mapFlag,
+  map_shop: mapDisc('#9b7fc9', G_BAG),
+};
+
+// ───────────────────────────── 2.0: Rangabzeichen ─────────────────────────────
+
+interface Metal {
+  l: string;
+  b: string;
+  d: string;
+}
+
+const metal = (b: string): Metal => ({ l: shade(b, 0.32), b, d: shadow(b, 0.28) });
+const BRONZE = metal('#c98a52');
+const SILVER_M = metal('#c4cbd3');
+const GOLD_M: Metal = { l: GOLD_L, b: GOLD, d: GOLD_D };
+
+/** Lorbeerzweige links und rechts. */
+function laurels(p: Px, c: string, cDark: string, top = 4, bottom = 13) {
+  for (let y = top; y <= bottom; y += 2) {
+    const off = Math.round(Math.abs(y - (top + bottom) / 2) * 0.35);
+    p.px(1 + off, y, c).px(2 + off, y + 1, cDark);
+    p.px(14 - off, y, c).px(13 - off, y + 1, cDark);
+  }
+}
+
+/** Medaille mit Band und Lorbeer. */
+function medalBadge(m: Metal, emblem: (p: Px) => void, ribbon: [string, string]): IconDrawer {
+  return icon((p) => {
+    // Band
+    poly(p, [[4, 0], [7, 0], [9, 5], [6, 5]], ribbon[0]);
+    poly(p, [[9, 0], [12, 0], [10, 5], [7, 5]], ribbon[1]);
+    laurels(p, '#6faa4d', '#467a37', 6, 13);
+    p.circle(8, 10, 5, m.d);
+    p.circle(8, 10, 4, m.b);
+    shape(p, (x, y) => Math.hypot(x - 7, y - 9) < 2.6, m.l, 3, 5, 13, 15);
+    emblem(p);
+  });
+}
+
+const STAR5 = ['..#..', '.###.', '#####', '.###.', '.#.#.'];
+const smallStar = (cx: number, cy: number, c: string) => (p: Px) => p.sprite(cx - 2, cy - 2, STAR5, { '#': c });
+
+const badgeRookie = icon((p) => {
+  // Graues Wappen mit Winkel
+  poly(p, [[2, 2], [14, 2], [14, 9], [8, 15], [2, 9]], '#8b94a0');
+  poly(p, [[3, 3], [13, 3], [13, 9], [8, 13.6], [3, 9]], '#c4cbd3');
+  p.hline(4, 4, 8, '#e2e6ea');
+  poly(p, [[4, 7], [8, 10], [12, 7], [12, 9], [8, 12], [4, 9]], '#6c7480');
+});
+
+const badgeBronze = medalBadge(BRONZE, smallStar(8, 10, '#f3d0a8'), [PAL.red, '#a8362a']);
+const badgeSilver = medalBadge(SILVER_M, (p) => {
+  smallStar(8, 10, WHITE)(p);
+  p.px(4, 10, '#e6e9ed').px(12, 10, '#e6e9ed');
+}, ['#5c9bd6', '#34497a']);
+const badgeGold = medalBadge(GOLD_M, (p) => {
+  smallStar(8, 10, '#fff6d0')(p);
+  // kleine Krone über der Medaille
+  p.sprite(5, 3, ['#.#.#', '#####'], { '#': GOLD_D });
+}, [PAL.red, '#e2b14a']);
+
+/** Edelstein mit Flügeln (Platin/Diamant). */
+function wingedGem(gem: Metal, faceted: boolean): IconDrawer {
+  return icon((p) => {
+    // Flügel
+    for (const [sx, dir] of [[1, 1], [15, -1]] as const) {
+      for (let k = 0; k < 4; k++) p.hline(dir === 1 ? sx : sx - (5 - k) + 1, 5 + k * 2, 5 - k, k % 2 ? '#e6e9ed' : WHITE);
+    }
+    if (faceted) {
+      // Diamant
+      poly(p, [[4, 6], [12, 6], [14, 8], [8, 15], [2, 8]], gem.d);
+      poly(p, [[5, 6], [11, 6], [13, 8], [8, 14], [3, 8]], gem.b);
+      p.hline(3, 8, 11, gem.d);
+      poly(p, [[5, 6], [8, 6], [7, 8], [4, 8]], gem.l);
+      p.line(8, 9, 8, 13, gem.l);
+      p.px(10, 2, WHITE).px(10, 1, WHITE).px(9, 2, WHITE).px(11, 2, WHITE).px(10, 3, WHITE);
+    } else {
+      // Sechseck-Edelstein
+      poly(p, [[8, 2], [13, 5], [13, 11], [8, 14], [3, 11], [3, 5]], gem.d);
+      poly(p, [[8, 3], [12, 5.5], [12, 10.5], [8, 13], [4, 10.5], [4, 5.5]], gem.b);
+      poly(p, [[8, 3], [12, 5.5], [8, 8], [4, 5.5]], gem.l);
+      p.px(6, 5, WHITE);
+    }
+  });
+}
+
+const badgePlatinum = wingedGem(metal('#8fd3d0'), false);
+const badgeDiamond = wingedGem(metal('#8fb8e8'), true);
+
+const badgeLegend = icon((p) => {
+  // Rosa-goldenes Wappen mit Stern und Krone
+  poly(p, [[1, 4], [15, 4], [15, 10], [8, 16], [1, 10]], GOLD_D);
+  poly(p, [[2, 5], [14, 5], [14, 10], [8, 14.8], [2, 10]], GOLD);
+  poly(p, [[3, 6], [13, 6], [13, 10], [8, 13.6], [3, 10]], '#e98fb0');
+  poly(p, [[3, 6], [8, 6], [8, 13.6], [3, 10]], '#f2a9c4');
+  poly(p, star(8, 9.5, 3.4, 1.5), '#fff2c8');
+  p.sprite(4, 0, ['#..#..#', '#.###.#', '#######'], { '#': GOLD });
+  p.px(5, 0, GOLD_L).px(8, 0, GOLD_L);
+});
+
+const badgePrestige = icon((p) => {
+  shape(p, (x, y) => {
+    const d = Math.hypot(x - 8, y - 8);
+    return d <= 7.4 && d >= 5.8;
+  }, GOLD);
+  shape(p, (x, y) => {
+    const d = Math.hypot(x - 8, y - 8);
+    return d <= 7.4 && d >= 6.6 && y < 8;
+  }, GOLD_L);
+  poly(p, star(8, 8, 5, 2.2), '#e98fb0');
+  poly(p, star(7.5, 7.5, 2.6, 1.1), '#f8c6d8');
+});
+
+// ───────────────────────────── 2.0: Ligen ─────────────────────────────
+
+function leagueCrest(m: Metal, emblem: (p: Px) => void): IconDrawer {
+  return icon((p) => {
+    poly(p, [[2, 1], [14, 1], [14, 8], [8, 15], [2, 8]], m.d);
+    poly(p, [[3, 2], [13, 2], [13, 8], [8, 13.6], [3, 8]], m.b);
+    poly(p, [[3, 2], [8, 2], [8, 13.6], [3, 8]], m.l);
+    p.hline(2, 4, 13, m.d);
+    emblem(p);
+  });
+}
+
+const chevrons = (n: number, c: string) => (p: Px) => {
+  for (let k = 0; k < n; k++) {
+    const y = 6 + k * 2;
+    p.line(5, y, 8, y + 2, c).line(11, y, 8, y + 2, c);
+  }
+};
+
+const LEAGUE_ICONS: Record<string, IconDrawer> = {
+  league_bronze: leagueCrest(BRONZE, chevrons(1, '#7a4a24')),
+  league_silver: leagueCrest(SILVER_M, chevrons(2, '#6c7480')),
+  league_gold: leagueCrest(GOLD_M, chevrons(3, '#9a6a18')),
+  league_platinum: leagueCrest(metal('#8fd3d0'), (p) => {
+    poly(p, [[8, 5], [11, 8], [8, 11], [5, 8]], '#3f8d8a');
+    p.px(7, 7, WHITE);
+  }),
+  league_diamond: leagueCrest(metal('#8fb8e8'), (p) => {
+    poly(p, [[6, 5], [10, 5], [12, 7], [8, 12], [4, 7]], '#4a6fa8');
+    p.hline(5, 7, 7, '#c8dcf6');
+    p.px(7, 6, WHITE);
+  }),
+  league_master: leagueCrest(metal('#9b7fc9'), (p) => {
+    poly(p, star(8, 8, 3.6, 1.6), '#f2e6ff');
+    p.px(3, 11, '#6faa4d').px(4, 12, '#6faa4d').px(13, 11, '#6faa4d').px(12, 12, '#6faa4d');
+  }),
+  league_champion: leagueCrest(metal('#d0573f'), (p) => {
+    p.sprite(4, 5, ['#..#..#', '#.###.#', '#######', '#######'], { '#': GOLD });
+    p.hline(4, 9, 7, GOLD_D);
+    p.px(5, 7, GOLD_L);
+  }),
+};
+
+const rarityGem = (c: string): IconDrawer =>
+  icon((p) => {
+    poly(p, [[8, 2], [13, 7], [8, 14], [3, 7]], shadow(c, 0.25));
+    poly(p, [[8, 3], [12, 7], [8, 13], [4, 7]], c);
+    poly(p, [[8, 3], [12, 7], [8, 7], [4, 7]], shade(c, 0.3));
+    p.px(7, 5, WHITE);
+  });
+
+const RARITY_ICONS: Record<string, IconDrawer> = {
+  rarity_common: rarityGem('#9aa3ad'),
+  rarity_uncommon: rarityGem('#6fbf73'),
+  rarity_rare: rarityGem('#5c9bd6'),
+  rarity_epic: rarityGem('#9b7fc9'),
+  rarity_legendary: rarityGem('#f2a03c'),
+};
+
+// ───────────────────────────── 2.0: Emotes ─────────────────────────────
+
+const SKIN = '#eec09a';
+const SKIN_D = '#d9a07a';
+const SKIN_L = '#f8dcc2';
+
+const emoteWave = icon((p) => {
+  // Offene Hand
+  p.rect(5, 6, 7, 7, SKIN);
+  p.rect(5, 2, 2, 5, SKIN).rect(7, 1, 2, 6, SKIN).rect(9, 2, 2, 5, SKIN);
+  p.rect(11, 6, 2, 3, SKIN).px(13, 5, SKIN).px(12, 5, SKIN);
+  p.vline(6, 3, 3, SKIN_L).vline(8, 2, 4, SKIN_L);
+  p.hline(5, 12, 7, SKIN_D);
+  p.rect(6, 13, 5, 2, '#5c9bd6');
+  // Bewegungslinien
+  p.px(2, 3, '#9aa3ad').px(1, 5, '#9aa3ad').px(2, 7, '#9aa3ad');
+  p.px(14, 1, '#9aa3ad').px(15, 3, '#9aa3ad');
+});
+
+const emoteThumbsUp = icon((p) => {
+  p.rect(4, 7, 8, 7, SKIN);
+  p.rect(7, 2, 3, 6, SKIN);
+  p.px(8, 1, SKIN);
+  p.vline(7, 3, 4, SKIN_L);
+  p.hline(5, 9, 6, SKIN_D).hline(5, 11, 6, SKIN_D);
+  p.vline(11, 8, 6, SKIN_D);
+  p.rect(2, 7, 2, 8, '#5c9bd6');
+  p.vline(2, 7, 8, '#86b8e6');
+});
+
+const emoteClap = icon((p) => {
+  poly(p, [[3, 13], [6, 4], [9, 6], [7, 14]], SKIN);
+  poly(p, [[13, 13], [10, 4], [7, 6], [9, 14]], SKIN_D);
+  p.line(6, 5, 5, 10, SKIN_L);
+  // Funken
+  p.px(8, 1, GOLD).px(8, 2, GOLD).px(3, 2, GOLD).px(4, 3, GOLD).px(13, 2, GOLD).px(12, 3, GOLD);
+});
+
+const emoteCheer = icon((p) => {
+  // Partytröte mit Konfetti
+  poly(p, [[2, 14], [6, 6], [10, 10]], '#9b7fc9');
+  p.line(4, 10, 7, 11, '#f2c94c').line(5, 8, 8, 9, '#f2c94c');
+  p.px(10, 3, PAL.red).px(13, 5, '#5c9bd6').px(12, 1, '#6fbf73').px(14, 9, GOLD).px(8, 2, '#e98fb0').px(11, 7, '#6fbf73').px(15, 2, PAL.red);
+  p.line(9, 5, 11, 4, GOLD).line(10, 7, 13, 7, '#e98fb0');
+});
+
+const emoteLaugh = icon((p) => {
+  p.circle(8, 8, 7, '#f2c94c');
+  shape(p, (x, y) => Math.hypot(x - 6.5, y - 6) < 3, '#f8dc7c');
+  p.px(4, 6, '#4a3b32').px(5, 5, '#4a3b32').px(6, 6, '#4a3b32');
+  p.px(10, 6, '#4a3b32').px(11, 5, '#4a3b32').px(12, 6, '#4a3b32');
+  p.rect(5, 9, 7, 3, '#8a3a2a');
+  p.hline(5, 9, 7, WHITE);
+  p.rect(7, 11, 3, 1, '#e98f9b');
+  p.px(2, 8, '#8fc7ef').px(14, 8, '#8fc7ef').px(2, 9, '#8fc7ef');
+});
+
+const emoteDance = icon((p) => {
+  const c = '#e98fb0';
+  p.circle(6, 4, 2, SKIN);
+  p.rect(5, 6, 3, 5, c);
+  p.line(5, 7, 2, 4, SKIN).line(7, 7, 10, 5, SKIN);
+  p.line(5, 11, 3, 14, '#34497a').line(7, 11, 9, 13, '#34497a').line(9, 13, 10, 12, '#34497a');
+  // Musiknote
+  p.vline(13, 2, 6, '#5c9bd6').px(14, 3, '#5c9bd6').px(15, 4, '#5c9bd6');
+  p.rect(11, 7, 3, 2, '#5c9bd6');
+});
+
+const emoteHighFive = icon((p) => {
+  poly(p, [[1, 14], [4, 5], [7, 5], [7, 14]], SKIN);
+  poly(p, [[15, 14], [12, 5], [9, 5], [9, 14]], SKIN_D);
+  p.rect(4, 2, 1, 4, SKIN).rect(5, 1, 1, 5, SKIN).rect(6, 2, 1, 4, SKIN);
+  p.rect(9, 2, 1, 4, SKIN_D).rect(10, 1, 1, 5, SKIN_D).rect(11, 2, 1, 4, SKIN_D);
+  p.vline(8, 0, 3, GOLD).px(7, 1, GOLD_L).px(9, 1, GOLD_L);
+  p.px(2, 2, GOLD).px(14, 2, GOLD);
+});
+
+// ───────────────────────────── 2.0: Trophäen ─────────────────────────────
+
+function cup(m: Metal, emblem?: (p: Px) => void): IconDrawer {
+  return icon((p) => {
+    p.rect(4, 2, 8, 6, m.b);
+    p.rect(5, 8, 6, 1, m.b);
+    p.rect(6, 9, 4, 1, m.d);
+    p.rect(7, 10, 2, 2, m.d);
+    p.rect(4, 12, 8, 2, PAL.woodDark);
+    p.hline(4, 12, 8, PAL.wood);
+    p.rect(1, 3, 3, 1, m.b).px(1, 4, m.b).px(2, 5, m.b).px(3, 6, m.b);
+    p.rect(12, 3, 3, 1, m.b).px(14, 4, m.b).px(13, 5, m.b).px(12, 6, m.b);
+    p.vline(5, 3, 4, m.l);
+    p.vline(11, 3, 5, m.d);
+    emblem?.(p);
+  });
+}
+
+const TROPHY_ICONS: Record<string, IconDrawer> = {
+  trophy_bronze: cup(BRONZE),
+  trophy_silver: cup(SILVER_M, (p) => p.px(8, 4, WHITE).px(7, 5, WHITE).px(9, 5, WHITE)),
+  trophy_gold: cup(GOLD_M, (p) => p.sprite(6, 3, STAR5, { '#': '#fff6d0' })),
+  trophy_season: cup(metal('#7cc4a0'), (p) => {
+    p.px(7, 4, '#3f7a52').px(8, 3, '#3f7a52').px(9, 4, '#3f7a52').px(8, 5, '#3f7a52');
+  }),
+  trophy_legend: icon((p) => {
+    p.rect(3, 12, 10, 3, '#a0456a');
+    p.hline(3, 12, 10, '#e98fb0');
+    p.rect(5, 10, 6, 2, GOLD_D);
+    poly(p, star(8, 5.5, 5.5, 2.4), GOLD);
+    poly(p, star(7.5, 5, 2.6, 1.1), GOLD_L);
+  }),
+  trophy_event: icon((p) => {
+    poly(p, [[3, 0], [7, 0], [9, 6], [6, 6]], '#5c9bd6');
+    poly(p, [[9, 0], [13, 0], [10, 6], [7, 6]], '#d0573f');
+    p.circle(8, 10, 5, GOLD_D);
+    p.circle(8, 10, 4, GOLD);
+    p.sprite(7, 8, ['.#', '##', '.#', '.#'], { '#': GOLD_D });
+    p.px(6, 8, GOLD_L);
+  }),
+};
+
+// ───────────────────────────── 2.0: Club-Logos ─────────────────────────────
+
+function clubCoin(color: string, glyph: string[], glyphColor = WHITE): IconDrawer {
+  return icon((p) => {
+    p.circle(8, 8, 7, shadow(color, 0.3));
+    p.circle(8, 8, 6, color);
+    shape(p, (x, y) => {
+      const d = Math.hypot(x - 8, y - 8);
+      return d <= 6.4 && d >= 5.4;
+    }, shade(color, 0.28));
+    const gw = glyph[0].length;
+    const gh = glyph.length;
+    p.sprite(Math.round(8 - gw / 2), Math.round(8 - gh / 2), glyph, { '#': glyphColor, y: GOLD_L, r: PAL.red });
+  });
+}
+
+const CLUB_ICONS: Record<string, IconDrawer> = {
+  club_dumbbell: clubCoin('#d0573f', G_DUMBBELL),
+  club_heart: clubCoin('#e98fb0', ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...']),
+  club_flame: clubCoin('#e8904a', ['...#...', '..##...', '..###..', '.#####.', '.##y##.', '..###..'], '#fbe7a1'),
+  club_star: clubCoin('#d39b2f', G_STAR, '#fff2c8'),
+  club_leaf: clubCoin('#4f9a5e', ['....###', '..#####', '.######', '.####..', '#.##...', '#......']),
+  club_bolt: clubCoin('#7a5ab0', ['...###', '..###.', '.#####', '...##.', '..##..', '.#....'], '#fbe7a1'),
+  club_shoe: clubCoin('#4a86c0', ['.##....', '.###...', '.######', '#######', '.......']),
+  club_crown: clubCoin('#c08a24', ['#..#..#', '#.###.#', '#######', '#######'], '#fff2c8'),
+  club_wave: clubCoin('#3f8fbf', ['..##...', '.#..#..', '#....#.', '......#', '.##....', '#..##..', '....###']),
+  club_mountain: clubCoin('#6c7480', ['...#...', '..###..', '..#.#.#', '.#...##', '#.....#']),
+  club_paw: clubCoin('#a86f43', ['.#.#.', '#...#', '.....', '.###.', '#####', '.###.']),
+  club_sun: clubCoin('#e2b14a', ['#.#.#', '.###.', '##y##', '.###.', '#.#.#'], '#fff6d0'),
+};
+
+// ───────────────────────────── 2.0: Social & UI ─────────────────────────────
+
+function person(p: Px, cx: number, top: number, body: string, hair = '#7a4b2f') {
+  p.circle(cx, top + 2, 2, SKIN);
+  p.hline(cx - 2, top, 5, hair).px(cx - 2, top + 1, hair).px(cx + 2, top + 1, hair);
+  p.roundRect(cx - 3, top + 5, 7, 5, body, 2);
+}
+
+const friends = icon((p) => {
+  person(p, 5, 3, '#6fbf73', '#2c2226');
+  person(p, 11, 4, '#5c9bd6');
+});
+
+const friendAdd = icon((p) => {
+  person(p, 6, 3, '#5c9bd6');
+  p.rect(11, 3, 2, 6, '#6fbf73').rect(9, 5, 6, 2, '#6fbf73');
+});
+
+const bell = icon((p) => {
+  shape(p, (x, y) => y >= 3 && y <= 12 && Math.abs(x - 8) <= 2 + (y - 3) * 0.45, GOLD);
+  p.rect(2, 11, 12, 2, GOLD_D);
+  p.rect(7, 1, 2, 2, GOLD_D);
+  p.circle(8, 14, 1, '#a86f43');
+  p.vline(6, 4, 6, GOLD_L);
+});
+
+const mapIcon = icon((p) => {
+  poly(p, [[1, 3], [5, 1], [5, 13], [1, 15]], '#e6d7a8');
+  poly(p, [[5, 1], [10, 3], [10, 15], [5, 13]], '#f4ead2');
+  poly(p, [[10, 3], [15, 1], [15, 13], [10, 15]], '#d9c690');
+  p.line(2, 10, 6, 6, '#6fbf73').line(6, 6, 9, 9, '#5c9bd6').line(9, 9, 13, 5, '#5c9bd6');
+  p.px(12, 9, PAL.red).px(12, 10, PAL.red).px(11, 9, PAL.red).px(13, 9, PAL.red);
+});
+
+const globe = icon((p) => {
+  p.circle(8, 8, 7, '#4a86c0');
+  p.circle(8, 8, 6, '#5c9bd6');
+  p.rect(3, 4, 4, 3, '#6fbf73').rect(4, 7, 3, 3, '#6fbf73').rect(9, 3, 3, 2, '#6fbf73').rect(10, 8, 4, 4, '#6fbf73');
+  p.px(4, 4, '#9ad98f');
+  shape(p, (x, y) => Math.hypot(x - 8, y - 8) <= 6.3 && Math.hypot(x - 8, y - 8) >= 5.5 && x < 7 && y < 7, '#a6cdf0');
+});
+
+const leaderboard = icon((p) => {
+  p.rect(6, 4, 4, 11, GOLD);
+  p.rect(1, 7, 5, 8, SILVER);
+  p.rect(10, 9, 5, 6, '#c98a52');
+  p.vline(6, 4, 11, GOLD_L).vline(1, 7, 8, '#e6e9ed').vline(10, 9, 6, '#e3a46e');
+  p.sprite(7, 6, ['.#', '##', '.#', '.#'], { '#': GOLD_D });
+  p.px(3, 10, '#8b94a0').px(4, 10, '#8b94a0').px(12, 11, '#8a5530').px(13, 11, '#8a5530');
+  poly(p, star(8, 1.6, 2, 0.9), GOLD);
+});
+
+const clubIcon = icon((p) => {
+  poly(p, [[2, 1], [14, 1], [14, 8], [8, 15], [2, 8]], '#34497a');
+  poly(p, [[3, 2], [13, 2], [13, 8], [8, 13.6], [3, 8]], '#5c9bd6');
+  p.sprite(4, 5, G_DUMBBELL, { '#': WHITE });
+});
+
+const medal = icon((p) => {
+  poly(p, [[3, 0], [7, 0], [9, 6], [6, 6]], '#5c9bd6');
+  poly(p, [[9, 0], [13, 0], [10, 6], [7, 6]], '#34497a');
+  p.line(5, 1, 7, 5, '#a6cdf0');
+  p.circle(8, 10, 5, GOLD_D);
+  p.circle(8, 10, 4, GOLD);
+  p.sprite(6, 8, STAR5, { '#': GOLD_L });
+});
+
+const flag = mapFlag;
+
+const compass = icon((p) => {
+  p.circle(8, 8, 7, SILVER_D);
+  p.circle(8, 8, 6, WHITE);
+  poly(p, [[8, 2], [10, 8], [6, 8]], PAL.red);
+  poly(p, [[8, 14], [10, 8], [6, 8]], '#6c7480');
+  p.px(8, 8, '#2b2433');
+  p.px(8, 1, '#4a4651').px(15, 8, '#4a4651').px(1, 8, '#4a4651');
+});
+
+const block = icon((p) => {
+  shape(p, (x, y) => {
+    const d = Math.hypot(x - 8, y - 8);
+    return d <= 7 && d >= 4.8;
+  }, PAL.red);
+  p.line(4, 12, 12, 4, PAL.red).line(4, 11, 11, 4, PAL.red).line(5, 12, 12, 5, PAL.red);
+});
+
+const report = icon((p) => {
+  poly(p, [[8, 1], [15, 14], [1, 14]], '#f2c94c');
+  poly(p, [[8, 3], [13.5, 13], [2.5, 13]], '#f7d774');
+  p.rect(7, 6, 2, 4, '#5a3a1a').rect(7, 11, 2, 2, '#5a3a1a');
+});
+
+const emoteSmiley = icon((p) => {
+  p.circle(8, 8, 7, '#f2c94c');
+  shape(p, (x, y) => Math.hypot(x - 6.5, y - 6) < 3, '#f8dc7c');
+  p.rect(5, 5, 2, 3, '#4a3b32').rect(10, 5, 2, 3, '#4a3b32');
+  p.px(4, 10, '#4a3b32').hline(5, 11, 6, '#4a3b32').px(11, 10, '#4a3b32');
+  p.px(3, 9, '#ec8a8a').px(12, 9, '#ec8a8a');
+});
+
+const season = icon((p) => {
+  p.rect(2, 3, 12, 11, WHITE);
+  p.rect(2, 3, 12, 3, '#6fbf73');
+  p.rect(4, 1, 2, 3, SILVER_D).rect(10, 1, 2, 3, SILVER_D);
+  // Blatt
+  poly(p, [[5, 13], [6, 9], [10, 7], [11, 8], [9, 12]], '#6faa4d');
+  p.line(5, 13, 10, 8, '#467a37');
+  p.hline(2, 13, 12, '#ddd3c0');
+});
+
+const community = icon((p) => {
+  person(p, 4, 5, '#e98fb0', '#2c2226');
+  person(p, 12, 5, '#6fbf73', '#c8692e');
+  person(p, 8, 3, '#5c9bd6');
+});
+
+const career = icon((p) => {
+  // Leiter mit Stern
+  p.vline(3, 4, 12, PAL.woodDark).vline(8, 4, 12, PAL.woodDark);
+  for (let y = 5; y < 16; y += 3) p.hline(4, y, 4, PAL.wood);
+  poly(p, star(12, 4, 4, 1.7), GOLD);
+  p.px(12, 3, GOLD_L);
+});
+
+const login = icon((p) => {
+  p.rect(8, 1, 6, 14, PAL.door);
+  p.rect(9, 2, 4, 12, '#8e6040');
+  p.px(10, 8, GOLD);
+  p.rect(1, 7, 6, 2, '#6fbf73');
+  poly(p, [[5, 4], [9, 8], [5, 12]], '#6fbf73');
+});
+
+const logout = icon((p) => {
+  p.rect(2, 1, 6, 14, PAL.door);
+  p.rect(3, 2, 4, 12, '#8e6040');
+  p.px(6, 8, GOLD);
+  p.rect(8, 7, 5, 2, PAL.red);
+  poly(p, [[11, 4], [15, 8], [11, 12]], PAL.red);
+});
+
+const cloud = icon((p) => {
+  p.circle(5, 9, 3, '#e6f0f8');
+  p.circle(9, 7, 4, WHITE);
+  p.circle(12, 10, 3, '#e6f0f8');
+  p.rect(4, 10, 9, 3, '#e6f0f8');
+  p.hline(4, 12, 9, '#b8cfe2');
+  p.px(8, 4, '#ffffff');
+});
+
+const eventIcon = icon((p) => {
+  // Ticket mit Stern
+  p.rect(1, 4, 14, 9, '#e98fb0');
+  p.circle(1, 8, 1, 'rgba(0,0,0,0)');
+  p.clear(0, 7, 1, 3).clear(15, 7, 1, 3);
+  p.vline(5, 5, 7, '#f8c6d8');
+  poly(p, star(10, 8.5, 3.4, 1.5), GOLD);
+  p.hline(1, 12, 14, '#c25a9a');
+});
+
+const paw = icon((p) => {
+  const c = '#a86f43';
+  p.ellipse(8, 11, 4, 3, c);
+  p.circle(3, 6, 2, c).circle(7, 3, 2, c).circle(11, 3, 2, c).circle(14, 7, 1, c);
+  p.px(6, 10, '#c08557').px(2, 5, '#c08557');
+});
+
+const fruitIce = icon((p) => {
+  poly(p, [[4, 8], [12, 8], [8, 15]], '#d9a05a');
+  p.line(5, 9, 9, 13, '#b8813e').line(8, 9, 10, 11, '#b8813e');
+  p.circle(6, 6, 3, '#f2a7b8');
+  p.circle(10, 6, 3, '#f7d774');
+  p.circle(8, 3, 3, '#9ad98f');
+  p.px(7, 2, WHITE).px(5, 5, '#f8d2dc');
+  p.px(9, 0, PAL.red);
+});
+
+const SOCIAL_ICONS: Record<string, IconDrawer> = {
+  friends,
+  friend_add: friendAdd,
+  bell,
+  map: mapIcon,
+  globe,
+  leaderboard,
+  club: clubIcon,
+  medal,
+  flag,
+  compass,
+  block,
+  report,
+  emote: emoteSmiley,
+  season,
+  community,
+  career,
+  login,
+  logout,
+  cloud,
+  event: eventIcon,
+  paw,
+  fruit_ice: fruitIce,
+};
+
+// ───────────────────────────── 2.0: Kleidungsstile (Sammelbuch) ─────────────────────────────
+
+
+function shirt(sleeves: 'short' | 'none' | 'long', body: string, detail?: (p: Px) => void, wide = false): IconDrawer {
+  return icon((p) => {
+    const l = shade(body, 0.22);
+    const d = shadow(body, 0.25);
+    const x0 = wide ? 3 : 4;
+    const w = wide ? 10 : 8;
+    p.rect(x0, 3, w, 11, body);
+    p.vline(x0, 3, 11, l).vline(x0 + w - 1, 3, 11, d);
+    if (sleeves === 'short') {
+      p.rect(x0 - 3, 3, 3, 5, body).rect(x0 + w, 3, 3, 5, body);
+      p.hline(x0 - 3, 7, 3, d).hline(x0 + w, 7, 3, d);
+    } else if (sleeves === 'long') {
+      p.rect(x0 - 3, 3, 3, 10, body).rect(x0 + w, 3, 3, 10, body);
+      p.hline(x0 - 3, 12, 3, d).hline(x0 + w, 12, 3, d);
+    } else {
+      p.clear(x0, 3, 2, 2).clear(x0 + w - 2, 3, 2, 2);
+    }
+    p.rect(7, 3, 2, 1, '#e0c9a8');
+    p.hline(x0, 13, w, d);
+    detail?.(p);
+  });
+}
+
+function pants(body: string, short: boolean, detail?: (p: Px) => void): IconDrawer {
+  return icon((p) => {
+    const d = shadow(body, 0.25);
+    const len = short ? 7 : 12;
+    p.rect(4, 2, 8, 3, body);
+    p.rect(4, 5, 3, len - 3, body).rect(9, 5, 3, len - 3, body);
+    p.rect(7, 5, 2, 1, body);
+    p.hline(4, 2, 8, d);
+    p.vline(11, 5, len - 3, d).vline(6, 5, len - 3, d);
+    detail?.(p);
+  });
+}
+
+function sneaker(body: string, sole: string, detail?: (p: Px) => void): IconDrawer {
+  return icon((p) => {
+    p.rect(2, 8, 11, 4, body);
+    p.rect(3, 5, 5, 3, body);
+    p.rect(8, 7, 4, 1, body);
+    p.hline(1, 12, 14, sole);
+    p.hline(1, 13, 14, shadow(sole, 0.15));
+    p.hline(4, 6, 3, shade(body, 0.3));
+    detail?.(p);
+  });
+}
+
+const STYLE_ICONS: Record<string, IconDrawer> = {
+  // Oberteile
+  style_tshirt: shirt('short', '#6fa8d6'),
+  style_tank: icon((p) => {
+    const b = '#ec8a6c';
+    const d = shadow(b, 0.25);
+    p.rect(3, 6, 10, 8, b);
+    p.rect(4, 2, 2, 4, b).rect(10, 2, 2, 4, b);
+    p.rect(6, 5, 4, 1, b);
+    p.vline(3, 6, 8, shade(b, 0.22)).vline(12, 6, 8, d);
+    p.hline(3, 13, 10, d);
+    p.hline(6, 5, 4, '#e0c9a8');
+  }),
+  style_longsleeve: shirt('long', '#e2b14a'),
+  style_hoodie: clothHoodie,
+  style_jersey: shirt('short', PAL.red, (p) => {
+    p.hline(6, 6, 4, WHITE).px(9, 7, WHITE).px(8, 8, WHITE).px(8, 9, WHITE).px(7, 10, WHITE);
+    p.hline(1, 7, 3, WHITE).hline(12, 7, 3, WHITE);
+  }),
+  style_tracksuit: shirt('long', '#3f7a52', (p) => {
+    p.vline(8, 4, 9, '#d6dbe0');
+    p.vline(2, 4, 8, WHITE).vline(13, 4, 8, WHITE);
+    p.rect(6, 2, 4, 2, '#2f5c3e');
+  }),
+  style_singlet: shirt('none', '#6fa8d6', (p) => {
+    p.rect(5, 6, 6, 5, WHITE);
+    p.hline(6, 8, 4, '#2b2433');
+    p.px(6, 7, PAL.red);
+  }),
+  style_chef_jacket: shirt('long', '#f4efe4', (p) => {
+    p.rect(6, 2, 4, 2, PAL.red);
+    for (let k = 0; k < 3; k++) p.px(6, 5 + k * 3, PAL.red).px(10, 5 + k * 3, PAL.red);
+    p.hline(1, 12, 3, PAL.red).hline(12, 12, 3, PAL.red);
+  }),
+  style_legend_hoodie: shirt('long', '#a08ac8', (p) => {
+    p.sprite(6, 5, STAR5, { '#': GOLD });
+    p.hline(4, 13, 8, GOLD).hline(1, 12, 3, GOLD).hline(12, 12, 3, GOLD);
+    p.rect(5, 1, 6, 2, '#7d68a6');
+  }),
+  // Hosen
+  style_shorts: pants('#5c9bd6', true, (p) => p.hline(4, 9, 3, '#86b8e6').hline(9, 9, 3, '#86b8e6')),
+  style_joggers: pants('#8b8796', false, (p) => p.hline(4, 13, 3, '#5f5b6a').hline(9, 13, 3, '#5f5b6a')),
+  style_leggings: pants('#2e2c36', false, (p) => p.vline(5, 6, 7, '#45434e').vline(10, 6, 7, '#45434e')),
+  style_track_pants: pants('#3f7a52', false, (p) => p.vline(4, 3, 11, WHITE).vline(11, 3, 11, WHITE)),
+  // Schuhe
+  style_sneakers: sneaker('#45434e', WHITE, (p) => p.px(9, 8, WHITE).px(10, 9, WHITE)),
+  style_runners: clothRunners,
+  style_slides: icon((p) => {
+    p.ellipse(8, 11, 7, 2, '#cdb38a');
+    p.rect(4, 7, 8, 3, '#5c9bd6');
+    p.hline(4, 7, 8, '#86b8e6');
+    p.px(2, 9, SKIN).px(3, 9, SKIN);
+  }),
+  style_gold_sneakers: sneaker(GOLD, WHITE, (p) => {
+    p.px(9, 8, PAL.red).px(10, 9, PAL.red);
+    p.px(3, 9, '#fff6d0').px(4, 9, '#fff6d0');
+  }),
+  // Accessoires
+  style_none: icon((p) => {
+    shape(p, (x, y) => {
+      const d = Math.hypot(x - 8, y - 8);
+      return d <= 6.5 && d >= 5.3 && (Math.floor(Math.atan2(y - 8, x - 8) * 3) % 2 === 0);
+    }, '#9aa3ad');
+  }),
+  style_cap: icon((p) => {
+    p.ellipse(8, 8, 6, 4, PAL.red);
+    p.rect(2, 8, 12, 2, PAL.red);
+    p.rect(9, 10, 6, 2, '#a8362a');
+    p.hline(4, 5, 5, shade(PAL.red, 0.3));
+    p.px(8, 4, '#a8362a');
+  }),
+  style_headband: icon((p) => {
+    shape(p, (x, y) => {
+      const d = Math.hypot((x - 8) / 1.1, y - 9);
+      return d <= 6.5 && d >= 4.3 && y < 11;
+    }, '#7cc4a0');
+    p.hline(4, 4, 8, '#a6e0c2');
+  }),
+  style_glasses: icon((p) => {
+    p.outline(1, 6, 6, 5, '#45434e').outline(9, 6, 6, 5, '#45434e');
+    p.rect(2, 7, 4, 3, '#c8e6f5').rect(10, 7, 4, 3, '#c8e6f5');
+    p.hline(7, 7, 2, '#45434e');
+    p.px(2, 7, WHITE).px(10, 7, WHITE);
+  }),
+  style_wristband: clothWristband,
+  style_sunglasses: icon((p) => {
+    p.rect(1, 6, 6, 4, '#2b2433').rect(9, 6, 6, 4, '#2b2433');
+    p.hline(1, 6, 14, '#45434e');
+    p.px(2, 7, '#8fb8e8').px(10, 7, '#8fb8e8');
+    p.px(0, 6, '#45434e').px(15, 6, '#45434e');
+  }),
+  style_headphones: icon((p) => {
+    shape(p, (x, y) => {
+      const d = Math.hypot(x - 8, y - 9);
+      return d <= 6.5 && d >= 5.3 && y < 9;
+    }, '#45434e');
+    p.roundRect(1, 8, 4, 6, '#7cc4a0', 1).roundRect(11, 8, 4, 6, '#7cc4a0', 1);
+    p.vline(1, 9, 4, '#a6e0c2');
+  }),
+  style_bandana: icon((p) => {
+    poly(p, [[1, 5], [15, 5], [8, 14]], PAL.red);
+    p.hline(1, 5, 14, '#a8362a');
+    p.px(5, 7, WHITE).px(9, 7, WHITE).px(7, 9, WHITE).px(11, 6, WHITE).px(8, 11, WHITE);
+    p.rect(13, 3, 2, 2, '#a8362a');
+  }),
+  style_chef_hat: icon((p) => {
+    p.circle(5, 6, 3, WHITE).circle(11, 6, 3, WHITE).circle(8, 4, 3, WHITE);
+    p.rect(4, 7, 8, 5, WHITE);
+    p.rect(4, 11, 8, 3, '#e2dccb');
+    p.px(9, 3, '#e8e2d2').px(6, 8, '#e8e2d2');
+  }),
+  style_medal: medal,
+  style_laurel: icon((p) => {
+    // Lorbeerkranz: zwei Zweige mit Blattpaaren
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI * (0.62 + k * 0.17);
+      const x = 8 + Math.cos(a) * 5.5;
+      const y = 8 - Math.sin(a) * 5.5;
+      for (const sx of [1, -1]) {
+        const lx = Math.round(8 + (x - 8) * sx);
+        const ly = Math.round(y);
+        p.px(lx, ly, GOLD_D);
+        p.px(lx + sx, ly - 1, GOLD).px(lx - sx, ly - 1, GOLD_L);
+      }
+    }
+    p.rect(6, 13, 4, 2, PAL.red);
+    p.px(5, 15, PAL.red).px(10, 15, PAL.red);
+  }),
+};
+
+const ICONS_2: Record<string, IconDrawer> = {
+  ...MAP_ICONS,
+  badge_rookie: badgeRookie,
+  badge_bronze: badgeBronze,
+  badge_silver: badgeSilver,
+  badge_gold: badgeGold,
+  badge_platinum: badgePlatinum,
+  badge_diamond: badgeDiamond,
+  badge_legend: badgeLegend,
+  badge_prestige: badgePrestige,
+  ...LEAGUE_ICONS,
+  ...RARITY_ICONS,
+  emote_wave: emoteWave,
+  emote_thumbs_up: emoteThumbsUp,
+  emote_clap: emoteClap,
+  emote_cheer: emoteCheer,
+  emote_laugh: emoteLaugh,
+  emote_flex: strength,
+  emote_dance: emoteDance,
+  emote_high_five: emoteHighFive,
+  ...TROPHY_ICONS,
+  ...CLUB_ICONS,
+  ...SOCIAL_ICONS,
+  ...STYLE_ICONS,
+};
+
 export const ICON_DRAWERS: Record<string, IconDrawer> = {
   // Lebensmittel & Mahlzeiten
   rice,
@@ -929,4 +1722,5 @@ export const ICON_DRAWERS: Record<string, IconDrawer> = {
   shoe,
   pan,
   cart,
+  ...ICONS_2,
 };

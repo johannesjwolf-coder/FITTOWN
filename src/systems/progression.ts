@@ -8,9 +8,21 @@ import { applyNeedsDelta } from './needs';
 export interface Curve {
   base: number;
   exponent: number;
+  /** Wenn gesetzt: base + factor * (level-1)^exponent, sonst base * level^exponent. */
+  factor?: number;
 }
 
-export const xpToNext = (level: number, curve: Curve = PROGRESSION_CONFIG.levelCurve) => Math.round(curve.base * Math.pow(level, curve.exponent));
+export const xpToNext = (level: number, curve: Curve = PROGRESSION_CONFIG.levelCurve) =>
+  curve.factor !== undefined
+    ? Math.round(curve.base + curve.factor * Math.pow(Math.max(0, level - 1), curve.exponent))
+    : Math.round(curve.base * Math.pow(level, curve.exponent));
+
+/** Gesamte XP, die man für `level` benötigt (ab Level 1). */
+export function totalXpForLevel(level: number, curve: Curve = PROGRESSION_CONFIG.levelCurve): number {
+  let sum = 0;
+  for (let l = 1; l < level; l++) sum += xpToNext(l, curve);
+  return sum;
+}
 
 /** Addiert XP auf einen Fortschritt und löst beliebig viele Level-ups aus. */
 export function addProgressXp(p: Progress, amount: number, curve: Curve, maxLevel: number): { progress: Progress; gained: number } {

@@ -6,7 +6,8 @@ import { OBJECTS } from '../data/objects';
 import { TILES, TILE_SIZE } from '../data/tiles';
 import { appearanceKey } from '../data/appearance';
 import type { Appearance, Facing } from '../types/game';
-import { drawCharacterSheet, drawObject, drawTile, tileFrameNames } from './art';
+import { drawCharacterSheet, drawCreatureFrame, drawObject, drawTile, tileFrameNames } from './art';
+import { CREATURE_SHEETS, creatureFrameCount } from './art/creatureSpec';
 import { CHAR_ANIMS, CHAR_DIRS, CHAR_FRAME_H, CHAR_FRAME_W, charFrameLayout, charFrameName, type CharAnim } from './art/characterSpec';
 import { createCanvas, Px } from './art/pixel';
 
@@ -137,4 +138,34 @@ export function ensureCharacterTexture(scene: Phaser.Scene, a: Appearance): stri
     }
   }
   return key;
+}
+
+export const creatureTextureKey = (id: string) => `cr_${id}`;
+export const creatureAnimKey = (id: string, anim: string) => `cr_${id}:${anim}`;
+
+/** 2.0: Tiere, Fahrzeuge, Radfahrer und Effekte als Spritesheets inkl. Animationen. */
+export function buildCreatureTextures(scene: Phaser.Scene): void {
+  for (const spec of CREATURE_SHEETS) {
+    const key = creatureTextureKey(spec.id);
+    if (scene.textures.exists(key)) continue;
+    const count = creatureFrameCount(spec);
+    const canvas = createCanvas(spec.w * count, spec.h);
+    const ctx = canvas.getContext('2d')!;
+    for (let f = 0; f < count; f++) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(f * spec.w, 0, spec.w, spec.h);
+      ctx.clip();
+      drawCreatureFrame(new Px(ctx, f * spec.w, 0), spec.id, f);
+      ctx.restore();
+    }
+    const tex = scene.textures.addCanvas(key, canvas);
+    if (!tex) continue;
+    for (let f = 0; f < count; f++) tex.add(f, 0, f * spec.w, 0, spec.w, spec.h);
+    for (const [anim, frames] of Object.entries(spec.anims)) {
+      const ak = creatureAnimKey(spec.id, anim);
+      if (scene.anims.exists(ak)) continue;
+      scene.anims.create({ key: ak, frames: frames.map((frame) => ({ key, frame })), frameRate: spec.frameRate, repeat: -1 });
+    }
+  }
 }

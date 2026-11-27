@@ -932,6 +932,125 @@ const duck: ObjectDrawer = (p, frame) => {
   else p.px(26, 23, PAL.waterFoam);
 };
 
+
+// ───────────────────────────── 2.0: Eiswagen, Fahrrad, Bushaltestelle ─────────────────────────────
+
+const iceCreamCart: ObjectDrawer = (p) => {
+  p.groundShadow(32, 45, 28, 3, 0.25);
+  const body = '#f6d8e2';
+  const bodyD = '#e3b4c4';
+  const mint = '#9ad9c0';
+  // Sonnenschirm-Stange
+  p.rect(31, 6, 2, 18, PAL.outline).vline(31, 7, 16, '#c4cbd3');
+  // Schirm (gestreift) mit durchgehendem Umriss
+  let prevHalf = 3;
+  for (let y = 0; y < 9; y++) {
+    const half = Math.round(4 + y * 2.6);
+    for (let x = -half; x <= half; x++) {
+      const band = Math.floor((x + 40) / 6) % 2;
+      let c = band ? '#f4ead2' : '#e98fb0';
+      if (y === 8) c = band ? '#d9cdb0' : '#c86a8e';
+      p.px(32 + x, 1 + y, c);
+    }
+    p.hline(32 - half - 1, 1 + y, Math.max(1, half - prevHalf), PAL.outline);
+    p.hline(32 + prevHalf + 1, 1 + y, Math.max(1, half - prevHalf), PAL.outline);
+    prevHalf = half;
+  }
+  p.hline(32 - prevHalf - 1, 10, prevHalf * 2 + 3, PAL.outline);
+  p.hline(28, 0, 9, PAL.outline);
+  p.px(32, 0, '#f2c94c');
+  // Wagenkasten
+  box(p, 6, 22, 52, 18, body, '#a86a80');
+  p.hline(7, 23, 50, '#fbe9ef');
+  p.rect(7, 34, 50, 5, bodyD);
+  p.hline(7, 31, 50, mint);
+  p.hline(7, 32, 50, shade(mint, -0.15));
+  // Theke mit Eisbehältern
+  p.rect(8, 19, 48, 4, '#c4cbd3');
+  p.hline(8, 19, 48, '#e6e9ed');
+  for (const [x, c] of [
+    [11, '#f2a7b8'],
+    [19, '#f7d774'],
+    [27, '#9ad98f'],
+    [35, '#8b5a3c'],
+    [43, '#fbf7ee'],
+  ] as [number, string][]) {
+    p.ellipse(x + 3, 19, 3, 2, c);
+    p.px(x + 2, 18, shade(c, 0.3));
+  }
+  // Waffel-Schild
+  p.roundRect(16, 24, 32, 9, '#fbf7ee', 1);
+  p.sprite(19, 25, ['.##.', '#yy#', '.##.', '.yy.', '..y.', '..y.'], { '#': '#f2a7b8', y: '#d9a05a' });
+  drawText(p, 'EIS', 25, 25, '#a8507a');
+  // Räder
+  for (const cx of [15, 49]) {
+    p.circle(cx, 41, 4, PAL.outline);
+    p.circle(cx, 41, 2, '#9aa3ad');
+    p.px(cx, 41, '#e6e9ed');
+  }
+  // Griff
+  p.rect(57, 26, 5, 2, PAL.outline).rect(61, 24, 2, 4, PAL.outline);
+};
+
+const bikeParked: ObjectDrawer = (p) => {
+  p.groundShadow(16, 29, 13, 2, 0.22);
+  const frame = '#5c9bd6';
+  const ring = (cx: number) => {
+    for (let y = -6; y <= 6; y++)
+      for (let x = -6; x <= 6; x++) {
+        const d = Math.hypot(x, y);
+        if (d >= 4.6 && d <= 6.3) p.px(cx + x, 22 + y, PAL.outline);
+        else if (d > 4 && d < 4.6) p.px(cx + x, 22 + y, '#5a5560');
+      }
+    p.px(cx, 22, PAL.metalLight);
+    p.line(cx - 3, 21, cx + 3, 23, '#9aa3ad');
+  };
+  ring(8);
+  ring(24);
+  p.line(8, 22, 14, 14, frame).line(14, 14, 24, 22, frame).line(14, 14, 22, 14, frame).line(22, 14, 24, 22, frame).line(14, 14, 16, 22, frame);
+  p.line(9, 22, 15, 14, shade(frame, 0.25));
+  p.rect(12, 11, 5, 2, PAL.outline).rect(21, 10, 2, 5, PAL.outline).rect(20, 10, 4, 1, PAL.outline);
+  p.rect(5, 15, 6, 2, '#a86f43');
+  p.hline(5, 15, 6, '#c08557');
+  p.px(16, 22, PAL.metalLight);
+  // Klingel und Ständer
+  p.px(22, 9, PAL.yellow);
+  p.line(16, 22, 18, 27, PAL.outline);
+};
+
+const busStop: ObjectDrawer = (p) => {
+  p.groundShadow(32, 60, 30, 3, 0.22);
+  const metal = '#4a4552';
+  // Rückwand aus Glas
+  p.rect(4, 14, 56, 34, PAL.outline);
+  p.rect(5, 15, 54, 32, 'rgba(169,212,234,0.75)');
+  p.line(8, 18, 16, 26, 'rgba(255,255,255,0.7)').line(10, 18, 18, 26, 'rgba(255,255,255,0.45)');
+  p.line(40, 18, 48, 26, 'rgba(255,255,255,0.6)');
+  // Fahrplan-Aushang
+  p.rect(44, 28, 12, 14, '#fbf7ee');
+  p.outline(44, 28, 12, 14, metal);
+  for (let k = 0; k < 4; k++) p.hline(46, 31 + k * 3, 8, '#9aa3ad');
+  // Pfosten
+  p.rect(3, 12, 3, 48, metal).rect(58, 12, 3, 48, metal);
+  p.vline(3, 12, 48, '#6c6876');
+  // Dach
+  p.rect(0, 8, 64, 6, PAL.outline);
+  p.rect(1, 9, 62, 4, '#5c9bd6');
+  p.hline(1, 9, 62, '#86b8e6');
+  // Haltestellenschild
+  p.rect(25, 0, 11, 9, PAL.outline);
+  p.rect(26, 1, 9, 7, '#3f7a52');
+  drawText(p, 'H', 28, 1, '#f2c94c');
+  // Sitzbank
+  p.rect(10, 44, 30, 5, PAL.woodDeep);
+  p.rect(11, 45, 28, 2, PAL.woodLight);
+  p.hline(11, 47, 28, PAL.wood);
+  p.rect(12, 49, 2, 8, metal).rect(36, 49, 2, 8, metal);
+  // Bordstein
+  p.rect(0, 58, 64, 3, '#b2aba0');
+  p.hline(0, 58, 64, '#cdc7bd');
+};
+
 export const EXTERIOR_DRAWERS: Record<string, ObjectDrawer> = {
   house_home: houseHome,
   house_blue: houseBlue,
@@ -963,4 +1082,7 @@ export const EXTERIOR_DRAWERS: Record<string, ObjectDrawer> = {
   jog_sign: jogSign,
   stretch_spot: stretchSpot,
   duck,
+  ice_cream_cart: iceCreamCart,
+  bike_parked: bikeParked,
+  bus_stop: busStop,
 };

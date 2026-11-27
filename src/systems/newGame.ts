@@ -7,13 +7,13 @@ import { START_INVENTORY } from '../data/items';
 import { spawnPosition } from '../data/maps';
 import { NPCS } from '../data/npcs';
 import { MUSCLE_IDS, SKILL_IDS } from '../data/exercises';
-import type { Appearance, GameState, MuscleId, Progress, SkillId } from '../types/game';
+import type { Appearance, GameState, LifetimeStats, MuscleId, Progress, SkillId } from '../types/game';
 import { addAll, createInventory } from './inventory';
 import { emptyNpcState } from './npcs';
 import { generateDailyQuests, initQuests } from './quests';
 import { emptyDailyCounters } from './time';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function createNewGame(name: string, appearance: Appearance, now: Date = new Date()): GameState {
   const createdAt = now.toISOString();
@@ -44,7 +44,39 @@ export function createNewGame(name: string, appearance: Appearance, now: Date = 
     dailyQuests: { day: 1, quests: generateDailyQuests(1, createdAt) },
     daily: emptyDailyCounters(1),
     npcs: Object.fromEntries(NPCS.map((n) => [n.id, emptyNpcState()])),
-    unlocks: [],
+    unlocks: ['title:rookie'],
     flags: {},
+    lifetime: emptyLifetime(),
+    career: { claimedMilestones: [], prestige: 0 },
+    achievements: {},
+    selectedTitle: null,
+    visitedPlaces: [],
+    waypoints: [],
+    navTarget: null,
+  };
+}
+
+export function emptyLifetime(): LifetimeStats {
+  return {
+    mealsCooked: 0,
+    recipesCooked: [],
+    mealsEaten: 0,
+    shifts: 0,
+    perfectShifts: 0,
+    coinsEarned: 0,
+    coinsSpent: 0,
+    itemsBought: 0,
+    stretches: 0,
+    benchRests: 0,
+    questsClaimed: 0,
+    dailyQuestsClaimed: 0,
+    npcsTalked: 0,
+    daysPlayed: 1,
+    walkedMeters: 0,
+    naps: 0,
+    sleeps: 0,
+    perfectReps: 0,
+    emotesUsed: 0,
+    animalsPetted: 0,
   };
 }

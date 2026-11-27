@@ -1,10 +1,18 @@
-# Netlify: baut die App mit Vite und veröffentlicht den Ordner dist/
+# Netlify: baut die App mit Vite und veröffentlicht den Ordner dist/.
+# Supabase-Werte (VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY) als Umgebungsvariablen im Netlify-Dashboard
+# setzen (Site configuration → Environment variables). Niemals Service-Role-/Secret-Keys verwenden.
 [build]
   command = "npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
+
+# SPA-Routing: unbekannte Pfade (z. B. Auth-Redirects) liefern die App aus.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
 
 # Service Worker nie aus dem Cache ausliefern, damit Updates sofort ankommen
 [[headers]]
@@ -16,3 +24,10 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

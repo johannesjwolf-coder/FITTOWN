@@ -38,7 +38,7 @@ export function completeShift(state: GameState, correct: number, total: number):
   };
   next = addPlayerXp(next, SHIFT.xp).state;
   const events: GameEvent[] = [
-    { type: 'shift_completed', pay },
+    { type: 'shift_completed', pay, perfect: total > 0 && c === total },
     { type: 'coins_earned', amount: pay },
   ];
   return { ok: true, state: next, events, message: `Schicht beendet: ${c}/${total} richtig einsortiert. Lohn: ${pay} Coins` };

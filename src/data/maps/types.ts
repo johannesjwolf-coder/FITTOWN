@@ -13,6 +13,8 @@ export interface MapObjectPlacement {
   interaction?: InteractionDef;
   /** Spiegelt das Sprite horizontal. */
   flip?: boolean;
+  /** Nur sichtbar, wenn dieser Unlock aktiv ist (z. B. Community-Ziel `community:park_bloom`). */
+  requires?: string;
 }
 
 export interface PortalDef {

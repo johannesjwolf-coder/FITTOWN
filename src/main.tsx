@@ -16,13 +16,26 @@ import { useGameStore } from './stores/gameStore';
 import { useUiStore } from './stores/uiStore';
 import { saveService } from './services/saveService';
 import { bridge } from './game/bridge';
+import { initOnline } from './online/auth';
+import { installCloudSync } from './online/cloudSync';
+import { installMultiplayer } from './online/multiplayer/roomClient';
+import { installSessionReporting } from './online/sessions';
+import { installSocial } from './online/social';
+import { useOnlineStore } from './stores/onlineStore';
 
 audio.bindUnlock();
 void useGameStore.getState().initSettings();
 
+// 2.0 Online-Schicht (bleibt inaktiv, wenn Supabase nicht konfiguriert ist → Gastmodus)
+installCloudSync();
+installMultiplayer();
+installSessionReporting();
+installSocial();
+void initOnline();
+
 // Debug-Zugriff für Entwicklung und End-to-End-Tests (?debug=1).
 if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) {
-  (window as unknown as { __fittown: unknown }).__fittown = { game: useGameStore, ui: useUiStore, save: saveService, bridge };
+  (window as unknown as { __fittown: unknown }).__fittown = { game: useGameStore, ui: useUiStore, save: saveService, bridge, online: useOnlineStore };
 }
 
 createRoot(document.getElementById('root')!).render(

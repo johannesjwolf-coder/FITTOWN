@@ -120,9 +120,10 @@ export const JOB_CONFIG = {
 } as const;
 
 export const PROGRESSION_CONFIG = {
-  maxLevel: 50,
-  /** xpToNext(level) = round(base * level^exponent) */
-  levelCurve: { base: 100, exponent: 1.5 },
+  /** 2.0: Road to Legend reicht bis Level 100 (+ Prestige), Kappung bei 150. */
+  maxLevel: 150,
+  /** xpToNext(level) = round(base + factor * (level-1)^exponent) – sanfter Anstieg für 100 Level. */
+  levelCurve: { base: 100, factor: 40, exponent: 1.2 },
   maxSkillLevel: 20,
   skillCurve: { base: 60, exponent: 1.35 },
   maxMuscleLevel: 20,

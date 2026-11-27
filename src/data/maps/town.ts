@@ -72,6 +72,9 @@ const objects: MapObjectPlacement[] = [
 
   // ── Fitnessstudio-Umgebung ──
   { type: 'bike_rack', x: 37, y: 11 },
+  { type: 'bike_parked', x: 37, y: 11, oy: -8 },
+  { type: 'bike_parked', x: 38, y: 11, oy: -6, flip: true },
+  { type: 'park_bench', x: 40, y: 12 },
   { type: 'park_bench', x: 27, y: 11 },
   { type: 'lamp_post', x: 30, y: 11 },
   { type: 'lamp_post', x: 37, y: 9 },
@@ -95,6 +98,8 @@ const objects: MapObjectPlacement[] = [
   { type: 'bush', x: 16, y: 22 },
   { type: 'tree_round', x: 16, y: 19 },
   { type: 'park_bench', x: 15, y: 28 },
+  { type: 'bus_stop', x: 12, y: 19 },
+  { type: 'bike_parked', x: 15, y: 26 },
   { type: 'trash_bin', x: 18, y: 28 },
 
   // ── Stadtgarten ──
@@ -108,7 +113,6 @@ const objects: MapObjectPlacement[] = [
   { type: 'lamp_post', x: 25, y: 26 },
   { type: 'reeds', x: 33, y: 24 },
   { type: 'reeds', x: 42, y: 25 },
-  { type: 'duck', x: 37, y: 25 },
   { type: 'rock', x: 43, y: 23 },
   { type: 'tree_blossom', x: 26, y: 27 },
   { type: 'tree_round', x: 31, y: 27 },
@@ -126,9 +130,6 @@ const objects: MapObjectPlacement[] = [
     oy: 4,
     interaction: { kind: 'sign', title: 'Baustelle', text: 'Hier entsteht die Innenstadt mit Café, Sportshop und Schwimmbad. Bald geöffnet!' },
   },
-  { type: 'barrier', x: 0, y: 15 },
-  { type: 'barrier', x: 0, y: 16 },
-  { type: 'barrier', x: 0, y: 17 },
   {
     type: 'sign_post',
     x: 2,
@@ -136,9 +137,6 @@ const objects: MapObjectPlacement[] = [
     oy: 4,
     interaction: { kind: 'sign', title: 'Baustelle', text: 'Neues Gewerbegebiet mit Arbeitsplätzen – in Planung.' },
   },
-  { type: 'barrier', x: 44, y: 15 },
-  { type: 'barrier', x: 44, y: 16 },
-  { type: 'barrier', x: 44, y: 17 },
   {
     type: 'sign_post',
     x: 43,

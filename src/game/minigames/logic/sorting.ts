@@ -23,7 +23,7 @@ export class SortingLogic {
   readonly timePerItem: number;
 
   constructor(total: number, intensity: number, seed = 3) {
-    const pool = ITEMS.filter((i) => i.price > 0 && i.shopCategory).map((i) => ({ itemId: i.id, bin: binFor(i.shopCategory) }));
+    const pool = ITEMS.filter((i) => i.price > 0 && i.shopCategory && i.shopCategory !== 'icecream').map((i) => ({ itemId: i.id, bin: binFor(i.shopCategory) }));
     let s = seed >>> 0;
     const rand = () => {
       s = (s * 1664525 + 1013904223) >>> 0;
