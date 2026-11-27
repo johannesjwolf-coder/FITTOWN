@@ -198,12 +198,12 @@ export function TrainingPanel({ exerciseId }: { exerciseId: string }) {
             </li>
           </ul>
           <div className={`today ${nextMult < 1 ? 'today-warn' : ''}`}>
-            Heute: <strong>{setsToday}</strong> Sätze
+            Heute: <strong>{setsToday}</strong> {setsToday === 1 ? 'Satz' : 'Sätze'}
             {nextMult < 1 ? <span> · nächster Satz nur {Math.round(nextMult * 100)} % XP</span> : <span> · volle XP</span>}
           </div>
           {training && training.setsDone > 0 && (
             <div className="session-sum">
-              Diese Einheit: {training.setsDone} Sätze ({training.successfulSets} erfolgreich) · +{training.xpEarned} XP
+              Diese Einheit: {training.setsDone} {training.setsDone === 1 ? 'Satz' : 'Sätze'} ({training.successfulSets} erfolgreich) · +{training.xpEarned} XP
             </div>
           )}
           <h3>Deine Verfassung</h3>
@@ -219,7 +219,7 @@ export function TrainingPanel({ exerciseId }: { exerciseId: string }) {
           {stats && (
             <p className="muted small">
               Bestleistung: {stats.bestLoad ? `${stats.bestLoad} ${ex.unit}` : '–'}
-              {endurance && stats.bestDistance ? ` · ${stats.bestDistance} m` : ''} · {stats.totalSets} Sätze gesamt
+              {endurance && stats.bestDistance ? ` · ${stats.bestDistance} m` : ''} · {stats.totalSets} {stats.totalSets === 1 ? 'Satz' : 'Sätze'} gesamt
             </p>
           )}
         </aside>

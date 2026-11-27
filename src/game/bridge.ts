@@ -16,6 +16,8 @@ interface BridgeEvents extends Record<string, unknown> {
   pose: { pose: PlayerPose };
   /** Kamera kurz wackeln / Partikel usw. */
   fx: { kind: 'levelup' | 'coins' | 'sparkle' };
+  /** Spieler auf eine Kachel der aktuellen Karte setzen (Debug/Tests). */
+  teleport: { x: number; y: number };
 }
 
 class GameBridge {
@@ -45,6 +47,11 @@ class GameBridge {
 
   fx(kind: BridgeEvents['fx']['kind']): void {
     this.events.emit('fx', { kind });
+  }
+
+  /** Debug/Tests: Spieler auf Kachel (x, y) der aktuellen Karte setzen. */
+  teleport(x: number, y: number): void {
+    this.events.emit('teleport', { x, y });
   }
 }
 

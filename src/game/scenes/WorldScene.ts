@@ -62,6 +62,7 @@ export class WorldScene extends Phaser.Scene {
   private jogLaps = 0;
   private lapTime = 0;
   private bestLap = 0;
+  private lastLap: number | null = null;
   private insideCheckpoint = -1;
   private jogHudTimer = 0;
 
@@ -149,6 +150,15 @@ export class WorldScene extends Phaser.Scene {
       bridge.events.on('travel', ({ mapId, spawn, fade }) => this.travel(mapId, spawn, fade)),
       bridge.events.on('pose', ({ pose }) => this.player.setPose(pose)),
       bridge.events.on('fx', ({ kind }) => this.playFx(kind)),
+      bridge.events.on('teleport', ({ x, y }) => {
+        const px = (x + 0.5) * 32;
+        const py = (y + 0.5) * 32 + 8;
+        const box = { x: px - this.player.box.w / 2, y: py - this.player.box.h, w: this.player.box.w, h: this.player.box.h };
+        if (!this.built.collision.blocked(box)) {
+          this.player.setPosition(px, py);
+          this.updateCamera(0, true);
+        }
+      }),
     );
     // Aufräumen bei Szenenneustart (shutdown) UND beim Zerstören des ganzen Spiels (destroy).
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
@@ -382,6 +392,7 @@ export class WorldScene extends Phaser.Scene {
     this.jogLaps = 0;
     this.lapTime = 0;
     this.bestLap = store().game?.stats.jogging.bestLapSeconds ?? 0;
+    this.lastLap = null;
     this.insideCheckpoint = -1;
     audio.play('bell');
     ui().toast('Zeitmessung aktiv! Lauf über die Startlinie und dann einmal rund um die Bahn.', 'info', 'shoe');
@@ -401,8 +412,8 @@ export class WorldScene extends Phaser.Scene {
   private pushJogHud() {
     ui().setJog({
       laps: this.jogLaps,
-      lapStartedAt: this.jogTracker?.isStarted ? this.lapTime : -1,
-      lastLap: null,
+      lapStartedAt: this.jogTracker?.isStarted ? performance.now() - this.lapTime * 1000 : -1,
+      lastLap: this.lastLap,
       bestLap: this.bestLap || null,
       nextCheckpoint: this.jogTracker?.expected ?? 0,
     });
@@ -429,6 +440,7 @@ export class WorldScene extends Phaser.Scene {
       else if (ev === 'lap') {
         const secs = this.lapTime;
         this.jogLaps++;
+        this.lastLap = secs;
         if (!this.bestLap || secs < this.bestLap) this.bestLap = secs;
         store().jogLap(secs);
         this.lapTime = 0;
@@ -441,7 +453,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.jogHudTimer > 250) {
       this.jogHudTimer = 0;
       const cur = ui().jog;
-      if (cur) ui().setJog({ ...cur, lapStartedAt: this.jogTracker.isStarted ? this.lapTime : -1, nextCheckpoint: this.jogTracker.expected });
+      // Zeitstempel so setzen, dass die HUD-Uhr die (pausenbereinigte) Rundenzeit anzeigt.
+      if (cur) ui().setJog({ ...cur, lapStartedAt: this.jogTracker.isStarted ? performance.now() - this.lapTime * 1000 : -1, nextCheckpoint: this.jogTracker.expected });
     }
   }
 
