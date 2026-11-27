@@ -124,10 +124,11 @@ describe('Live-Benachrichtigungen', () => {
     const got: any[] = [];
     const leaked: any[] = [];
     // Wartet auf die Systemmeldung "Subscribed to PostgreSQL" (postgres_changes ist dann bereit).
+    // Wie im Client: privater Kanal `notifications:<eigene id>` (Projekt erlaubt nur private Kanäle).
     const subscribe = (u: typeof b, sink: any[], filter?: string) =>
       new Promise<void>((resolve) => {
         u.client
-          .channel('notes-' + u.id + (filter ? '' : '-all'))
+          .channel('notifications:' + u.id, { config: { private: true } })
           .on('system', {}, (m: any) => m?.extension === 'postgres_changes' && m?.status === 'ok' && resolve())
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', ...(filter ? { filter } : {}) }, (p) => sink.push(p.new))
           .subscribe();
@@ -140,6 +141,14 @@ describe('Live-Benachrichtigungen', () => {
     expect(got).toHaveLength(1);
     expect(got[0].kind).toBe('friend_request');
     expect(leaked).toHaveLength(0);
+    // Fremden Benachrichtigungskanal darf c nicht abonnieren
+    const foreign = await new Promise<string>((resolve) => {
+      c.client.channel('notifications:' + b.id, { config: { private: true } }).subscribe((status) => {
+        if (status !== 'SUBSCRIBED' && status !== 'CHANNEL_ERROR' && status !== 'TIMED_OUT') return;
+        resolve(status);
+      });
+    });
+    expect(foreign).not.toBe('SUBSCRIBED');
     await b.client.removeAllChannels();
     await c.client.removeAllChannels();
   });

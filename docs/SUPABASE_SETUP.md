@@ -73,8 +73,9 @@ Dashboard → **Authentication**:
 
 Dashboard → **Realtime → Settings**:
 
-* **„Allow public access“ deaktivieren** – FitTown nutzt ausschliesslich private Kanäle, deren Zugriff per RLS auf
-  `realtime.messages` auf Mitglieder des jeweiligen Raums beschränkt ist.
+* **„Allow public access“ deaktivieren** – FitTown nutzt ausschliesslich private Kanäle: `room:<id>` und
+  `room:<id>:<map>` (nur Mitglieder des Raums, RLS auf `realtime.messages`) sowie `notifications:<user_id>`
+  (nur der eigene Kanal, nur lesen; Migration `20261127101000_notifications_channel`).
 * Die Tabelle `public.notifications` ist bereits per Migration in der Publication `supabase_realtime`.
 
 ### 5. API-Schlüssel ins Frontend (Netlify)

@@ -117,7 +117,7 @@ async function subscribeNotifications() {
   const sb = await getSupabase();
   if (notifChannel) await sb.removeChannel(notifChannel);
   notifChannel = sb
-    .channel(`notifications:${user.id}`)
+    .channel(`notifications:${user.id}`, { config: { private: true } })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, (payload) => {
       // Die Zeile enthält nur Rohdaten → vollständige Liste (mit Spieler-Infos) nachladen, Toast sofort zeigen.
       const row = payload.new as GameNotification;

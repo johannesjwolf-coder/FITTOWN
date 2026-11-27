@@ -5,7 +5,10 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const local = JSON.parse(readFileSync(new URL('./.supabase-local.json', import.meta.url), 'utf-8')) as { url: string; secret: string };
+// Standard: lokaler Stack (scripts/prepare-online-e2e.mjs). Für einen Smoke-Test gegen ein anderes Projekt kann
+// FITTOWN_E2E_SUPABASE_JSON auf eine (nicht eingecheckte) Datei mit { url, secret } zeigen.
+const configPath = process.env.FITTOWN_E2E_SUPABASE_JSON ?? new URL('./.supabase-local.json', import.meta.url);
+const local = JSON.parse(readFileSync(configPath, 'utf-8')) as { url: string; secret: string };
 
 async function createUser(email: string, password: string): Promise<string> {
   const res = await fetch(`${local.url}/auth/v1/admin/users`, {
