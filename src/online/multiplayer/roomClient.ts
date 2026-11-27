@@ -14,6 +14,7 @@ import type { Facing, MapId } from '../../types/game';
 import type { EmoteMessage, PlayerStatus, PosMessage, PresenceState, UUID } from '../types';
 import { remoteRegistry } from './remoteRegistry';
 import { careerTier } from '../../systems/career';
+import { onlineHooks } from '../hooks';
 
 const FACING: Facing[] = ['down', 'left', 'right', 'up'];
 const os = () => useOnlineStore.getState();
@@ -307,6 +308,7 @@ export function installMultiplayer() {
     (s) => s.game?.selectedTitle,
     () => roomClient.refreshPresence(),
   );
+  onlineHooks.on('emote', ({ emoteId, quick }) => roomClient.sendEmote(emoteId, quick));
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => roomClient.setHidden(document.visibilityState === 'hidden'));
   if (typeof window !== 'undefined') window.addEventListener('online', () => roomClient.isRunning && void roomClient.start());
   sync();

@@ -4,13 +4,15 @@
 Erstelle deinen eigenen Charakter, trainiere im Fitnessstudio, jogge im Park, kaufe ein, koche, arbeite im Supermarkt,
 lerne die Bewohner kennen und entwickle deine Fähigkeiten – in deinem eigenen Tempo.
 
-> Version 0.1 (MVP) · React + TypeScript + Vite + Phaser 3 + Zustand · PWA · Alle Grafiken und Klänge werden im Code erzeugt.
+> Version 2.0 – Multiplayer & Living World · React + TypeScript + Vite + Phaser 3 + Zustand + Supabase · PWA ·
+> Alle Grafiken und Klänge werden im Code erzeugt. Neu in 2.0: siehe [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## Inhalt
 
 - [Schnellstart](#schnellstart)
+- [Online-Funktionen (Supabase)](#online-funktionen-supabase)
 - [Steuerung](#steuerung)
 - [Spielmechaniken](#spielmechaniken)
 - [Projektstruktur](#projektstruktur)
@@ -50,6 +52,31 @@ npm run preview
 Der Build landet in `dist/` (statisch, kann auf jedem Webserver gehostet werden; relative Pfade via `base: './'`).
 Die App ist eine **PWA**: Sie lässt sich installieren („Zum Startbildschirm hinzufügen“) und läuft danach offline.
 
+## Online-Funktionen (Supabase)
+
+Ohne Konfiguration läuft FitTown im **Gastmodus** (vollständiges Einzelspieler-Spiel). Für Accounts, Multiplayer,
+Freunde, Ranglisten, Saisons, Clubs und Events:
+
+1. Supabase-Projekt anlegen und Migrationen einspielen – Schritt für Schritt in
+   [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+2. `.env.local` nach Vorlage `.env.example` mit **Project URL** und **Publishable Key** füllen (nur öffentliche
+   Werte, niemals Service-Role-/Secret-Keys).
+3. Für Netlify dieselben Variablen im Dashboard setzen – [docs/NETLIFY_DEPLOYMENT.md](docs/NETLIFY_DEPLOYMENT.md).
+
+**Lokal mit Docker** (inkl. E-Mail-Testpostfach unter http://127.0.0.1:54324):
+
+```bash
+npx supabase start
+```
+
+```bash
+npx supabase status -o env
+```
+
+Die Werte `API_URL` und `PUBLISHABLE_KEY` in `.env.local` als `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`
+eintragen und `npm run dev` starten. Architektur: [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md),
+Datenbank: [docs/DATABASE.md](docs/DATABASE.md), Sicherheit: [docs/SECURITY.md](docs/SECURITY.md).
+
 ### Weitere Skripte
 
 | Befehl | Zweck |
@@ -58,6 +85,9 @@ Die App ist eine **PWA**: Sie lässt sich installieren („Zum Startbildschirm h
 | `npm test` | Unit- und Integrationstests (Vitest) |
 | `npm run test:e2e` | End-to-End-Tests (Playwright; baut nicht selbst – vorher `npm run build`) |
 | `npm run icons` | PWA-Icons neu erzeugen (`scripts/generate-icons.mjs`) |
+| `npm run test:db` | Datenbanktests (RLS, RPCs, Anti-Cheat, Realtime-Rechte) gegen lokales Supabase |
+| `npm run test:e2e:online` | Echter Multiplayer-Test mit zwei Browser-Sitzungen und zwei Accounts (lokales Supabase) |
+| `npm run db:gen` | Spieldaten-Migration (Übungen, Titel, Challenges, Events) aus `src/data` erzeugen |
 
 ### Entwickler-Seiten (nur Dev-Server)
 
@@ -75,6 +105,8 @@ Die App ist eine **PWA**: Sie lässt sich installieren („Zum Startbildschirm h
 | Sortieren (Job) | A / S / D bzw. ← ↓ → | Drei Regal-Buttons |
 | Pause / Zurück | **Esc** | Pause-Button im HUD |
 | Inventar · Quests · Profil · Statistiken · Fähigkeiten | I · Q · C · T · K | HUD-Buttons |
+| Weltkarte · Social · Ranglisten · Road to Legend · Sammelbuch · Benachrichtigungen · Emotes | M · O · L · R · B · N · G | Minimap antippen / HUD-Menü |
+| Anderen Spieler ansprechen | Spieler anklicken | Spieler antippen |
 
 Über interaktiven Objekten erscheint ein Pfeil und ein Hinweis („E – Trainieren Bankdrücken“).
 Während Menüs, Dialoge oder Minigames offen sind, bewegt sich der Charakter nicht und die Spielzeit steht still.
@@ -115,21 +147,27 @@ src/
   systems/         Reine Spiellogik: Zeit, Bedürfnisse, Inventar, Wirtschaft, Essen/Kochen, Training,
                    Aktivitäten, Jobs, Quests, Progression, NPCs, Garderobe, neues Spiel
   stores/          gameStore (persistenter Zustand + Actions), uiStore (Bildschirme, Panels, Toasts, Minigames)
-  services/        Speicher-Adapter, saveService, audioService, interactionService, debugHooks
+  services/        Speicher-Adapter, saveService, audioService, interactionService
+  online/          Supabase-Client, Auth, Cloud-Sync, Social, servervalidierte Sessions, RPC-Vertrag (api.ts/types.ts)
+    multiplayer/   Raum-Client (Presence, Positions-Broadcast, Reconnect), Interpolationspuffer
   game/
     art/           Prozeduraler Pixel-Art-Generator (Kacheln, Gebäude, Möbel, Layer-Charaktere, Icons, Schrift)
     scenes/        BootScene, WorldScene, MinigameScene
     entities/      Character, Player, Npc
     systems/       MapBuilder, Kollision, Tag/Nacht, Rundenzählung, Touch-Eingabe
+    world/         Lebendige Welt: NavGrid/A*, NPC-Tagesabläufe, Passanten, Tiere, Fahrzeuge, Umgebung, Navigation, Radar
+    multiplayer/   Darstellung anderer Spieler (RemotePlayersLayer)
     minigames/     Timing, Rhythmus, Ausdauer, Sortieren (Logik in logic/, Darstellung getrennt)
     bridge.ts      Schnittstelle Phaser ↔ App
     textures.ts    Erzeugung der Phaser-Texturen
   components/      Wiederverwendbare UI-Bausteine (inkl. GameCanvas)
   features/        Hauptmenü, Charaktereditor, HUD, Panels, Dialoge, Overlays
   hooks/ utils/ styles/
-tests/unit         Vitest (Systeme, Speicherstände, Karten, Minigame-Logik, Gameplay-Loop)
+tests/unit         Vitest (Systeme, Speicherstände, Karten, Minigame-Logik, Gameplay-Loop, Karriere, Wegfindung, Interpolation)
+tests/db           Datenbanktests gegen lokales Supabase (RLS, RPCs, Anti-Cheat, Realtime-Rechte)
+supabase/          config.jsonc, migrations/ (Schema, RLS, Funktionen, Spieldaten), CONTRACT.md
 tests/e2e          Playwright (Spielstart, Charaktereditor, Bewegung, Kartenwechsel, Einkauf, Speichern, Mobile)
-docs/              GAME_DESIGN, ARCHITECTURE, ROADMAP, BALANCING
+docs/              GAME_DESIGN, ARCHITECTURE, ROADMAP, BALANCING, MULTIPLAYER, DATABASE, SECURITY, SUPABASE_SETUP, NETLIFY_DEPLOYMENT
 scripts/           Icon-Generator
 ```
 
@@ -163,14 +201,29 @@ Die End-to-End-Tests nutzen den vorinstallierten Chromium von Playwright. Falls 
   Keine Audiodateien.
 * **Schriften**: „Jersey 10“ (Pixelschrift, als „FT Pixel“ eingebunden) und „Nunito“ via [Fontsource](https://fontsource.org) – beide unter der
   [SIL Open Font License 1.1](https://openfontlicense.org).
-* **Bibliotheken**: React, Phaser, Zustand, Vite, vite-plugin-pwa (MIT); Vitest, Playwright (MIT/Apache-2.0).
+* **Bibliotheken**: React, Phaser, Zustand, Vite, vite-plugin-pwa, @supabase/supabase-js (MIT); Vitest, Playwright,
+  Supabase CLI (MIT/Apache-2.0).
+
+## FitTown 2.0 auf einen Blick
+
+* **Lebendige Welt:** Minimap & Weltkarte mit Navigation, NPC-Tagesabläufe mit Wegfindung, Passanten, Tiere
+  (streichelbar), Fahrzeuge, Wetter-/Lichtstimmungen, Umgebungsgeräusche, Eiswagen im Park.
+* **Road to Legend:** 7 Karrierestufen, 5 Karrierepfade mit Meilensteinen, Prestige, ~40 Achievements, Titel,
+  Emotes, Trophäen (im Bücherregal), Sammelbuch.
+* **Online (optional):** Accounts, Cloud-Speicherstand, andere Spieler in der Welt, Freunde, Einladungen,
+  gemeinsames Training/Joggen, Freundschafts-Challenges, verifizierte Ranglisten, Saisons & Ligen,
+  Online-Challenges, Events, Community-Ziele, Fitness-Clubs.
 
 ## Bekannte Einschränkungen
 
-* Wetter, Jahreszeiten, Skilltree, Möbelplatzierung, Sportshop, Café, Arbeitsplatz und Schwimmbad sind vorbereitet,
-  aber noch nicht spielbar (Baustellen-Schilder in der Stadt).
-* NPCs haben einfache Bewegungsmuster (Stehen, Umherschlendern, feste Route) ohne Pfadfindung oder Tagesablauf.
-* Freundschaftswerte werden gezählt, haben aber noch keine spielerische Wirkung.
+* Wetter, Jahreszeiten, Skilltree, Möbelplatzierung, Immobilien/eigenes Fitnessstudio, Sportshop, Café,
+  Arbeitsplatz und Schwimmbad sind geplant (Roadmap), aber noch nicht spielbar.
+* Online-Funktionen brauchen ein eigenes Supabase-Projekt (Free-Plan genügt für kleine Gruppen); ohne läuft der Gastmodus.
+* Browser-Minigames lassen sich nie vollständig gegen Manipulation schützen – Ranglisten zeigen serverseitig
+  plausibilisierte („verifizierte“) Leistungen, siehe docs/SECURITY.md.
+* Verifizierte (Ranglisten-)XP starten bei 0 und sind getrennt vom lokalen Level; übernommene Gast-Spielstände
+  zählen nicht rückwirkend.
+* Freundschaftswerte mit NPCs werden gezählt, haben aber noch keine spielerische Wirkung.
 * Die Musik ist generativ synthetisiert und bewusst schlicht.
 * Auf sehr langsamen Geräten (Software-Rendering) läuft die Weltbewegung verlangsamt; Uhr und Minigames nutzen Echtzeit.
 * Es gibt einen Spielstand-Slot (plus automatisches Backup).

@@ -69,6 +69,14 @@ const objects: MapObjectPlacement[] = [
       text: 'Laufbahn: 400 m pro Runde. Zeitmessung am Startschild unten. Bitte die Enten nicht füttern – sie sind schon fit genug!',
     },
   },
+  // ── Community-Freischaltung: Ehrentafel am Start der Laufbahn ──
+  {
+    type: 'sign_post',
+    x: 17,
+    y: 23,
+    requires: 'community:marathon_arch',
+    interaction: { kind: 'sign', title: 'Marathon-Ehrentafel', text: 'Die FitTown-Community ist gemeinsam 10 000 Kilometer gelaufen. Jede Runde hat gezählt!' },
+  },
 ];
 
 // Baumgürtel

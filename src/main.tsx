@@ -10,6 +10,7 @@ import './styles/components.css';
 import './styles/screens.css';
 import './styles/hud.css';
 import './styles/panels.css';
+import './styles/online.css';
 import App from './App';
 import { audio } from './services/audioService';
 import { useGameStore } from './stores/gameStore';
@@ -35,7 +36,22 @@ void initOnline();
 
 // Debug-Zugriff für Entwicklung und End-to-End-Tests (?debug=1).
 if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) {
-  (window as unknown as { __fittown: unknown }).__fittown = { game: useGameStore, ui: useUiStore, save: saveService, bridge, online: useOnlineStore };
+  void Promise.all([import('./online/auth'), import('./online/api'), import('./online/multiplayer/remoteRegistry'), import('./online/multiplayer/roomClient'), import('./game/world/radar')]).then(
+    ([auth, api, reg, room, radar]) => {
+      (window as unknown as { __fittown: unknown }).__fittown = {
+        game: useGameStore,
+        ui: useUiStore,
+        save: saveService,
+        bridge,
+        online: useOnlineStore,
+        auth,
+        api,
+        remote: reg.remoteRegistry,
+        room: room.roomClient,
+        radar: radar.radar,
+      };
+    },
+  );
 }
 
 createRoot(document.getElementById('root')!).render(

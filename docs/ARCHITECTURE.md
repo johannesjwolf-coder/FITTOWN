@@ -136,3 +136,22 @@ interface GameState {
 * Bodenebenen als Phaser-Tilemap, Objekte y-sortiert (`depth = y`).
 * HUD aktualisiert sich nur bei Änderung (Uhr: einmal pro Spielminute); Komponenten nutzen feingranulare Selektoren.
 * Kollision über ein Rasterraster (kein Physik-Overhead), NPC-Hindernisse als AABB.
+
+## 9. Erweiterungen in 2.0
+
+| Bereich | Module |
+| --- | --- |
+| Lebendige Welt | `src/game/world/*` (NavGrid/A*, `LivingWorld`, `AmbientNpc`, `Animals`, `Vehicles`, `Environment`, `Navigation`, `radar`), Daten in `src/data/ambient.ts`, `src/data/places.ts`, Tagesabläufe in `src/data/npcs.ts` |
+| Minimap & Weltkarte | `src/features/map/*` – Rendering aus den echten Kartendaten (`mapRender.ts`), Marker aus dem nicht-reaktiven `radar` |
+| Progression | `src/systems/career.ts`, `achievements.ts`, `lifetime.ts`; Daten `src/data/career.ts`, `src/data/achievements.ts` |
+| Online | `src/online/*` (lazy geladener Supabase-Client, Auth, Cloud-Sync, Social, Sessions, RPC-Vertrag), `src/stores/onlineStore.ts` |
+| Multiplayer | `src/online/multiplayer/roomClient.ts` + `remoteRegistry.ts`, Darstellung `src/game/multiplayer/RemotePlayersLayer.ts` |
+| Backend | `supabase/migrations/*` (Schema, RLS, SECURITY-DEFINER-API, Realtime-Autorisierung), Vertrag `supabase/CONTRACT.md` |
+
+**Entkopplung:** Der Spielkern kennt die Online-Schicht nicht direkt. `gameStore` sendet Signale über
+`src/online/hooks.ts` (Satz begonnen/beendet, Runde, Schicht, Kochen, Emote …); die Online-Schicht abonniert sie
+nur, wenn ein Account aktiv ist. Ohne Supabase-Konfiguration wird kein Online-Code ausgeführt (Gastmodus).
+
+**Datenfluss pro Frame:** Phaser liest/schreibt nur nicht-reaktive Puffer (`radar`, `remoteRegistry`,
+`touchInput`); React-Komponenten aktualisieren sich über Selektoren oder gedrosselte `requestAnimationFrame`-Loops
+(Minimap). Dadurch entstehen keine React-Renders pro Frame.

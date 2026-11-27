@@ -150,6 +150,6 @@ test.describe('FitTown – Desktop', () => {
     await waitForWorld(page);
     await hold(page, 'KeyD', 400);
     expect(errors).toEqual([]);
-    expect(await page.locator('canvas').count()).toBe(1);
+    expect(await page.locator('#game-container canvas').count()).toBe(1);
   });
 });

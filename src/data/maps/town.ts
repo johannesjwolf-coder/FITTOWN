@@ -150,6 +150,20 @@ const objects: MapObjectPlacement[] = [
   { type: 'lamp_post', x: 19, y: 19 },
   { type: 'lamp_post', x: 19, y: 29 },
   { type: 'lamp_post', x: 25, y: 29 },
+
+  // ── Community-Freischaltungen (erscheinen, sobald die Community ein Ziel erreicht) ──
+  { type: 'flower_bed', x: 32, y: 31, requires: 'community:garden' },
+  { type: 'flower_bed', x: 37, y: 31, requires: 'community:garden' },
+  { type: 'park_bench', x: 41, y: 29, requires: 'community:garden' },
+  {
+    type: 'sign_post',
+    x: 35,
+    y: 29,
+    oy: 4,
+    requires: 'community:garden',
+    interaction: { kind: 'sign', title: 'Neuer Stadtpark', text: 'Gemeinsam erspielt von der FitTown-Community: 2000 Trainingssätze für mehr Grün. Danke an alle!' },
+  },
+  { type: 'produce_stand', x: 15, y: 26, requires: 'community:market_stand' },
 ];
 
 // ── Baumgürtel am Kartenrand ──

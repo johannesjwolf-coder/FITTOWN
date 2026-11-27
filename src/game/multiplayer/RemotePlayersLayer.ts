@@ -134,7 +134,7 @@ export class RemotePlayersLayer {
       });
       const title = this.scene.add.text(0, -9, '', { fontFamily: FONT, fontSize: '7px', color: '#f7d774' }).setOrigin(0.5, 1).setResolution(this.res);
       title.setStroke('#2b2433', 2);
-      const name = this.scene.add.text(5, 0, '', { fontFamily: FONT, fontSize: '8px', color: '#fbf7ee' }).setOrigin(0.5, 1).setResolution(this.res);
+      const name = this.scene.add.text(6, 0, '', { fontFamily: FONT, fontSize: '8px', color: '#fbf7ee' }).setOrigin(0.5, 1).setResolution(this.res);
       name.setStroke('#2b2433', 3);
       const badge = this.scene.add.image(0, -4, iconTexture(this.scene, 'badge_rookie')).setScale(0.6).setOrigin(1, 0.5);
       const plate = this.scene.add.container(0, 0, [title, name, badge]);
@@ -154,7 +154,7 @@ export class RemotePlayersLayer {
       v.title.setText(t ? t.name : `Lv. ${p.level}`).setColor(t ? t.color : '#cfd6de');
       const tier = CAREER_TIER_MAP[p.tier as CareerTierId] ?? CAREER_TIER_MAP.rookie;
       v.badge.setTexture(iconTexture(this.scene, tier.badgeIcon));
-      v.badge.setX(-v.name.width / 2 + 3);
+      v.badge.setX(v.name.x - v.name.width / 2 - 1);
     }
     return v;
   }
