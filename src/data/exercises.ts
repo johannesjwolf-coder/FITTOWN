@@ -1,0 +1,141 @@
+/**
+ * Trainingsübungen. Neue Übungen können einen vorhandenen Minigame-Typ wiederverwenden.
+ */
+import type { ExerciseDef, MuscleId, SkillId } from '../types/game';
+
+export const EXERCISES: ExerciseDef[] = [
+  {
+    id: 'bench_press',
+    name: 'Bankdrücken',
+    description: 'Der Klassiker für Brust und Trizeps. Drücke im richtigen Moment, wenn der Marker im Zielbereich ist.',
+    skill: 'strength',
+    muscles: { chest: 0.6, triceps: 0.25, shoulders: 0.15 },
+    difficulty: 3,
+    energyCostPerSet: 7,
+    regenerationCostPerSet: 7,
+    satietyCostPerSet: 2,
+    xpPerRep: 3,
+    skillXpPerRep: 3,
+    muscleXpPerRep: 4,
+    unit: 'kg',
+    loads: [
+      { value: 20, requiredLevel: 1 },
+      { value: 30, requiredLevel: 1 },
+      { value: 40, requiredLevel: 2 },
+      { value: 50, requiredLevel: 3 },
+      { value: 60, requiredLevel: 5 },
+      { value: 70, requiredLevel: 7 },
+      { value: 80, requiredLevel: 9 },
+      { value: 100, requiredLevel: 12 },
+    ],
+    repsPerSet: 8,
+    minutesPerSet: 8,
+    minigame: 'timing',
+    pose: 'bench',
+  },
+  {
+    id: 'bicep_curls',
+    name: 'Bizepscurls',
+    description: 'Kurzhanteln im Rhythmus beugen. Triff die Schläge genau auf der Linie.',
+    skill: 'strength',
+    muscles: { biceps: 0.85, core: 0.15 },
+    difficulty: 2,
+    energyCostPerSet: 5,
+    regenerationCostPerSet: 5,
+    satietyCostPerSet: 1,
+    xpPerRep: 2,
+    skillXpPerRep: 2,
+    muscleXpPerRep: 4,
+    unit: 'kg',
+    loads: [
+      { value: 6, requiredLevel: 1 },
+      { value: 8, requiredLevel: 1 },
+      { value: 10, requiredLevel: 2 },
+      { value: 12, requiredLevel: 4 },
+      { value: 14, requiredLevel: 6 },
+      { value: 16, requiredLevel: 8 },
+      { value: 20, requiredLevel: 11 },
+    ],
+    repsPerSet: 12,
+    minutesPerSet: 7,
+    minigame: 'rhythm',
+    pose: 'curl',
+  },
+  {
+    id: 'lat_pulldown',
+    name: 'Latzug',
+    description: 'Zieh die Stange kontrolliert zur Brust – stärkt Rücken und Arme.',
+    skill: 'strength',
+    muscles: { back: 0.65, biceps: 0.2, shoulders: 0.15 },
+    difficulty: 2,
+    energyCostPerSet: 6,
+    regenerationCostPerSet: 6,
+    satietyCostPerSet: 2,
+    xpPerRep: 3,
+    skillXpPerRep: 3,
+    muscleXpPerRep: 4,
+    unit: 'kg',
+    loads: [
+      { value: 25, requiredLevel: 1 },
+      { value: 35, requiredLevel: 1 },
+      { value: 45, requiredLevel: 3 },
+      { value: 55, requiredLevel: 5 },
+      { value: 65, requiredLevel: 8 },
+      { value: 80, requiredLevel: 11 },
+    ],
+    repsPerSet: 8,
+    minutesPerSet: 8,
+    minigame: 'timing',
+    pose: 'pull',
+  },
+  {
+    id: 'treadmill',
+    name: 'Laufband',
+    description: 'Halte dein Tempo im grünen Bereich und teile deine Puste gut ein.',
+    skill: 'endurance',
+    muscles: { legs: 0.7, core: 0.3 },
+    difficulty: 2,
+    energyCostPerSet: 8,
+    regenerationCostPerSet: 4,
+    satietyCostPerSet: 3,
+    xpPerRep: 2,
+    skillXpPerRep: 3,
+    muscleXpPerRep: 3,
+    unit: 'km/h',
+    loads: [
+      { value: 6, requiredLevel: 1 },
+      { value: 8, requiredLevel: 1 },
+      { value: 10, requiredLevel: 2 },
+      { value: 12, requiredLevel: 4 },
+      { value: 14, requiredLevel: 7 },
+      { value: 16, requiredLevel: 10 },
+    ],
+    /** Beim Laufband zählen "Wiederholungen" als 2-Sekunden-Segmente im Zielbereich. */
+    repsPerSet: 15,
+    minutesPerSet: 10,
+    minigame: 'endurance',
+    pose: 'run',
+  },
+];
+
+export const EXERCISE_MAP: Record<string, ExerciseDef> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+
+export const SKILL_LABELS: Record<SkillId, string> = {
+  strength: 'Kraft',
+  endurance: 'Ausdauer',
+  mobility: 'Beweglichkeit',
+  cooking: 'Kochen',
+};
+
+export const MUSCLE_LABELS: Record<MuscleId, string> = {
+  chest: 'Brust',
+  back: 'Rücken',
+  shoulders: 'Schultern',
+  biceps: 'Bizeps',
+  triceps: 'Trizeps',
+  legs: 'Beine',
+  core: 'Core',
+};
+
+export const MUSCLE_IDS: MuscleId[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core'];
+export const SKILL_IDS: SkillId[] = ['strength', 'endurance', 'mobility', 'cooking'];

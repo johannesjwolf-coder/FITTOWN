@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <title>FitTown – Art Gallery (Dev)</title>
+    <style>
+      body { margin: 0; background: #2b2433; color: #f4ead2; font: 12px monospace; }
+      h2 { margin: 16px 12px 6px; font-size: 14px; }
+      .grid { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 12px; align-items: flex-end; }
+      figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+      canvas { image-rendering: pixelated; background: #7fb85e; }
+      canvas.dark { background: #3a3340; }
+      figcaption { font-size: 10px; opacity: 0.8; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/dev/gallery.ts"></script>
+  </body>
+</html>

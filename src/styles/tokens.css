@@ -1,0 +1,56 @@
+/* Design-Tokens – abgestimmt auf die Pixel-Palette (src/game/art/pixel.ts) */
+:root {
+  --ink: #2b2433;
+  --ink-2: #3b2f3a;
+  --ink-soft: #5a4a52;
+  --ink-muted: #7d6b70;
+  --paper: #f4ead2;
+  --paper-2: #fbf6e9;
+  --paper-3: #e8dab8;
+  --paper-4: #d9c79e;
+  --line: #3b2f3a;
+
+  --tomato: #d0573f;
+  --tomato-2: #e8705a;
+  --coral: #ec8a6c;
+  --mint: #6fbf73;
+  --mint-2: #7cc4a0;
+  --forest: #3f7a52;
+  --sky: #5c9bd6;
+  --navy: #34497a;
+  --mustard: #f2c94c;
+  --gold: #e2b14a;
+  --lilac: #9b7fc9;
+  --pink: #e98fb0;
+
+  --c-energy: #f2c94c;
+  --c-satiety: #e8904a;
+  --c-regeneration: #6fbf73;
+  --c-wellbeing: #e98fb0;
+  --c-xp: #5c9bd6;
+
+  --font-pixel: 'FT Pixel', ui-monospace, monospace;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius: 14px;
+  --radius-sm: 9px;
+  --border: 3px solid var(--line);
+  --shadow-pop: 0 4px 0 rgba(43, 36, 51, 0.55);
+  --shadow-soft: 0 10px 28px rgba(20, 14, 26, 0.35);
+  --highlight: inset 0 2px 0 rgba(255, 255, 255, 0.55);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --edge: 12px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --edge: 8px;
+    --radius: 12px;
+  }
+}
