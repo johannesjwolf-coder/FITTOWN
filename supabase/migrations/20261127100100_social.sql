@@ -414,6 +414,9 @@ begin
     update public.profiles set appearance = public._clean_appearance(p_appearance) where id = uid;
   end if;
   if p_privacy is not null then
+    if jsonb_typeof(p_privacy) <> 'object' then
+      raise exception 'implausible';
+    end if;
     select privacy into priv from public.profiles where id = uid;
     merged := priv || (p_privacy - array(select k from jsonb_object_keys(p_privacy) k where k not in ('online_status', 'show_on_leaderboards', 'profile_public', 'friend_requests', 'invites')));
     if coalesce(merged ->> 'online_status', '') not in ('everyone', 'friends', 'nobody')

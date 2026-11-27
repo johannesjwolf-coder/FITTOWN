@@ -604,7 +604,7 @@ declare
   ev jsonb;
   act jsonb;
   comm jsonb := '[]'::jsonb;
-  summary jsonb;
+  v_summary jsonb;
   cur_level int;
   why text;
   i int;
@@ -670,11 +670,11 @@ begin
 
   select level into cur_level from public.player_stats where user_id = uid;
   if reject is not null then
-    summary := jsonb_build_object(
+    v_summary := jsonb_build_object(
       'accepted', false, 'verified', false, 'reason', reject, 'xp', 0, 'level', coalesce(cur_level, 1), 'level_up', false,
       'season_points', 0, 'new_records', '[]'::jsonb, 'challenges_completed', '[]'::jsonb, 'event', null, 'activity', null, 'community', '[]'::jsonb);
-    update public.game_sessions set status = 'rejected', finished_at = now(), result = r, summary = summary where id = s.id;
-    return summary;
+    update public.game_sessions set status = 'rejected', finished_at = now(), result = r, summary = v_summary where id = s.id;
+    return v_summary;
   end if;
 
   -- ── Wirkungen ──
@@ -824,7 +824,7 @@ begin
     comm := comm || public._community_apply(uid, 'activities', 1);
   end if;
   select level into cur_level from public.player_stats where user_id = uid;
-  summary := jsonb_build_object(
+  v_summary := jsonb_build_object(
     'accepted', true,
     'verified', is_verified,
     'reason', coalesce(why, case when not is_verified then s.verify_reason end),
@@ -838,8 +838,8 @@ begin
     'activity', act,
     'community', comm
   );
-  update public.game_sessions set status = 'completed', finished_at = now(), result = r, summary = summary where id = s.id;
-  return summary;
+  update public.game_sessions set status = 'completed', finished_at = now(), result = r, summary = v_summary where id = s.id;
+  return v_summary;
 end;
 $$;
 

@@ -400,7 +400,7 @@ export class AnimalSystem {
     for (const c of this.critters) if (c.kind === 'bird' && c.state === 'ground') this.flyAway(c, c.x + (this.ctxRef.rand() - 0.5) * 40, c.y);
   }
 
-  private flyAway(c: Critter, fromX: number, fromY: number) {
+  private flyAway(c: Critter, fromX: number, _fromY?: number) {
     c.state = 'fly';
     const dx = c.x - fromX || 1;
     c.tx = c.x + Math.sign(dx) * (180 + this.ctxRef.rand() * 120);
@@ -468,8 +468,9 @@ export class AnimalSystem {
             }
             const scare = c.state === 'ground' ? (p.moving ? (p.jogging ? 90 : 56) : 30) : p.jogging ? 70 : 46;
             if (dist < scare) {
+              const wasGround = c.state === 'ground';
               this.flyAway(c, p.x, p.y);
-              if (c.state === 'fly' && vis && c.sheet === 'pigeon') this.scatterNear(c);
+              if (wasGround && vis && c.sheet === 'pigeon') this.scatterNear(c);
             }
           } else if (c.state === 'fly') {
             c.t -= dt;

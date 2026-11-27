@@ -13,6 +13,7 @@ import { SkillsPanel } from '../skills/SkillsPanel';
 import { StatsPanel } from '../stats/StatsPanel';
 import { TrainingPanel } from '../training/TrainingPanel';
 import { WardrobePanel } from '../wardrobe/WardrobePanel';
+import { WorldMapPanel } from '../map/WorldMapPanel';
 
 /**
  * Rendert das aktive Panel. Während eines Minigames bleibt es gemountet, aber unsichtbar
@@ -65,6 +66,9 @@ export function PanelHost() {
       break;
     case 'help':
       content = <HelpPanel />;
+      break;
+    case 'worldmap':
+      content = <WorldMapPanel />;
       break;
   }
   return <div className={`panel-host ${minigame ? 'panel-hidden' : ''}`}>{content}</div>;

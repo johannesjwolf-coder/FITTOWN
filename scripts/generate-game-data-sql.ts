@@ -7,11 +7,14 @@
  * Danach `npx supabase db reset` (lokal) bzw. `npx supabase db push` (Produktion).
  */
 import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { EXERCISES } from '../src/data/exercises';
 import { RECIPES } from '../src/data/recipes';
 import { ACHIEVEMENTS, TITLES } from '../src/data/achievements';
 
-const OUT = new URL('../supabase/migrations/20261127100900_game_data.sql', import.meta.url);
+// Optionales Argument: Zielpfad (für Folge-Migrationen in Produktion, z. B. supabase/migrations/<zeit>_game_data_update.sql)
+const OUT = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../supabase/migrations/20261127100900_game_data.sql', import.meta.url));
 
 const lit = (v: unknown): string => {
   if (v === null || v === undefined) return 'null';
@@ -243,4 +246,4 @@ for (const g of COMMUNITY) {
 out.push('');
 
 writeFileSync(OUT, out.join('\n'));
-console.log(`Geschrieben: ${OUT.pathname} (${out.length} Zeilen)`);
+console.log(`Geschrieben: ${OUT} (${out.length} Zeilen)`);

@@ -10,6 +10,7 @@ import { LevelUpOverlay } from '../overlays/LevelUpOverlay';
 import { SleepSummary } from '../overlays/SleepSummary';
 import { Tutorial } from '../overlays/Tutorial';
 import { PanelHost } from './PanelHost';
+import { Minimap } from '../map/Minimap';
 
 /** Spielbildschirm: Phaser-Welt + UI-Overlays. */
 export function GameScreen() {
@@ -29,6 +30,7 @@ export function GameScreen() {
       <GameCanvas />
       <div className="ui-layer">
         {!minigame && <Hud />}
+        {!minigame && <Minimap />}
         {!minigame && !blocking && <InteractionPrompt touch={touch} />}
         {!minigame && !blocking && touch && <TouchControls />}
         <PanelHost />
