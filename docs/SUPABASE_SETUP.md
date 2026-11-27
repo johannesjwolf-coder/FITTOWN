@@ -65,8 +65,13 @@ Dashboard → **Authentication**:
   * Site URL: `https://fittown.netlify.app`
   * Redirect URLs: `https://fittown.netlify.app/**`, `https://*--fittown.netlify.app/**` (Deploy-Previews),
     `http://localhost:5173/**`, `http://localhost:4173/**`
-* **SMTP:** eigenen SMTP-Server eintragen (der integrierte Versand ist stark limitiert und nur für Tests gedacht).
-* **E-Mail-Templates:** auf Deutsch anpassen (Bestätigung, Passwort zurücksetzen).
+* **SMTP:** eigenen SMTP-Server eintragen. Der integrierte Versand schickt nur an Mitglieder des Supabase-Teams
+  (2 Mails/Stunde). Beispiel Resend (Domain bei Resend bestätigt, DNS-Einträge beim Domain-Anbieter gesetzt):
+  Host `smtp.resend.com`, Port `465`, Benutzer `resend`, Passwort = Resend-API-Key mit „Sending access“,
+  Absender z. B. `noreply@<bestätigte-domain>`, Name `FitTown`. Danach unter **Rate Limits** das Mail-Limit anheben.
+* **E-Mail-Templates:** deutsche Vorlagen liegen in `supabase/templates/` (Betreff in `supabase/config.jsonc`) und
+  werden für den lokalen Stack automatisch genutzt. Für ein gehostetes Projekt (erst **nach** dem SMTP-Schritt
+  möglich): `SUPABASE_ACCESS_TOKEN=… SUPABASE_PROJECT_REF=… node scripts/apply-auth-templates.mjs`.
 * Optional: Leaked Password Protection, Captcha (Turnstile/hCaptcha) gegen Bot-Registrierungen.
 
 ### 4. Realtime
