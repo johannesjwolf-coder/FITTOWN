@@ -4,6 +4,7 @@
 import { useEffect } from 'react';
 import { useUiStore, type PanelId } from '../stores/uiStore';
 import { audio } from '../services/audioService';
+import { useSocialDialogs } from '../features/social/dialogs';
 
 const HOTKEYS: Record<string, PanelId> = {
   i: 'inventory',
@@ -11,6 +12,13 @@ const HOTKEYS: Record<string, PanelId> = {
   c: 'profile',
   t: 'stats',
   k: 'skills',
+  // 2.0
+  o: 'social',
+  l: 'leaderboards',
+  r: 'career',
+  b: 'collection',
+  n: 'notifications',
+  m: 'worldmap',
 };
 
 const isTyping = (t: EventTarget | null) =>
@@ -27,6 +35,12 @@ export function useKeyboardShortcuts() {
           audio.play('close');
           return;
         }
+        const dialogs = useSocialDialogs.getState();
+        if (dialogs.report || dialogs.challenge) {
+          dialogs.set({ report: null, challenge: null });
+          audio.play('close');
+          return;
+        }
         if (ui.screen === 'menu' || ui.screen === 'creator') {
           if (ui.panel) {
             ui.closePanel();
@@ -37,6 +51,20 @@ export function useKeyboardShortcuts() {
         if (ui.minigame || ui.tutorialOpen || ui.sleepSummary) return;
         if (ui.levelUp) {
           ui.closeLevelUp();
+          return;
+        }
+        if (ui.rankUp) {
+          ui.showRankUp(null);
+          return;
+        }
+        if (ui.emoteWheel) {
+          ui.setEmoteWheel(false);
+          audio.play('close');
+          return;
+        }
+        if (ui.playerMenu) {
+          ui.setPlayerMenu(null);
+          audio.play('close');
           return;
         }
         if (ui.dialog) {
@@ -55,10 +83,22 @@ export function useKeyboardShortcuts() {
         return;
       }
       if (ui.screen !== 'game' || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      const panel = HOTKEYS[e.key.toLowerCase()];
+      if (ui.minigame || ui.dialog || ui.confirm || ui.tutorialOpen || ui.levelUp || ui.sleepSummary || ui.fading || ui.rankUp) return;
+      const dialogs = useSocialDialogs.getState();
+      if (dialogs.report || dialogs.challenge) return;
+      const key = e.key.toLowerCase();
+      if (key === 'g') {
+        if (ui.panel) return;
+        ui.setPlayerMenu(null);
+        ui.setEmoteWheel(!ui.emoteWheel);
+        audio.play(ui.emoteWheel ? 'close' : 'open');
+        return;
+      }
+      const panel = HOTKEYS[key];
       if (!panel) return;
-      if (ui.minigame || ui.dialog || ui.confirm || ui.tutorialOpen || ui.levelUp || ui.sleepSummary || ui.fading) return;
       const closing = ui.panel?.id === panel;
+      if (ui.emoteWheel) ui.setEmoteWheel(false);
+      if (ui.playerMenu) ui.setPlayerMenu(null);
       ui.togglePanel(panel);
       audio.play(closing ? 'close' : 'open');
     };

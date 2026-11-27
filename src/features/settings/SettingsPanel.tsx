@@ -3,6 +3,7 @@ import { Icon } from '../../components/Icon';
 import { Panel } from '../../components/Panel';
 import { saveService } from '../../services/saveService';
 import { useGameStore } from '../../stores/gameStore';
+import { useOnlineStore } from '../../stores/onlineStore';
 import { useUiStore } from '../../stores/uiStore';
 import type { Settings, TimeSpeed } from '../../types/game';
 import { enterGameWith, exportState, goToMenu, pickFile } from './saveActions';
@@ -41,6 +42,33 @@ function Segmented<T extends string | number>({ label, options, value, onChange 
         ))}
       </div>
     </div>
+  );
+}
+
+/** Verknüpfung zum Online-Konto (Anmeldung, Multiplayer, Cloud, Privatsphäre). */
+function OnlineSettingsLink() {
+  const status = useOnlineStore((st) => st.status);
+  const username = useOnlineStore((st) => st.profile?.username ?? null);
+  const text =
+    status === 'disabled'
+      ? 'Auf dieser Version ist kein Online-Server eingerichtet – du spielst im Gastmodus.'
+      : status === 'ready'
+        ? `Angemeldet als @${username ?? '…'} · Multiplayer, Cloud-Speicherstand & Privatsphäre`
+        : 'Konto erstellen oder anmelden für Freunde, Multiplayer, Ranglisten und Cloud-Speicherstand.';
+  return (
+    <section className="settings-section">
+      <h3 className="section-title">
+        <Icon id="globe" size={20} /> Online & Multiplayer
+      </h3>
+      <div className="online-link">
+        <span className="small">{text}</span>
+        {status !== 'disabled' && (
+          <Button size="sm" icon={status === 'ready' ? 'settings' : 'login'} onClick={() => useUiStore.getState().openPanel({ id: 'account', tab: status === 'ready' ? 'cloud' : undefined })}>
+            {status === 'ready' ? 'Öffnen' : 'Anmelden'}
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -98,6 +126,7 @@ export function SettingsPanel({ inGame, onSaveChanged }: { inGame: boolean; onSa
 
   return (
     <Panel title="Einstellungen" icon="settings">
+      <OnlineSettingsLink />
       <section className="settings-section">
         <h3 className="section-title">Audio</h3>
         <Toggle label="Musik" icon="music" value={s.musicEnabled} onChange={(v) => update({ musicEnabled: v })} />

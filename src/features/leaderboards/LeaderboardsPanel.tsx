@@ -46,7 +46,7 @@ function Row({ row, board, me }: { row: LeaderboardRow; board: LeaderboardBoard;
   );
 }
 
-function ClubRows({ period }: { period: LeaderboardPeriod }) {
+export function ClubRows({ period }: { period: LeaderboardPeriod }) {
   const [offset, setOffset] = useState(0);
   const res = useRemote(() => getClubLeaderboard(period, offset, PAGE), [period, offset]);
   if (res.loading && !res.data) return <LoadingBlock />;

@@ -71,9 +71,16 @@ function FriendActions({ f }: { f: PlayerSummary }) {
   );
 }
 
+/** Ladezustand der Social-Übersicht – mit Fehleranzeige statt endlosem Spinner. */
+function SocialLoading() {
+  const err = useOnlineStore((s) => s.lastError);
+  if (err) return <ErrorBlock error={err} onRetry={() => void refreshSocial()} />;
+  return <LoadingBlock />;
+}
+
 function FriendsTab() {
   const friends = useOnlineStore((s) => s.social?.friends ?? null);
-  if (!friends) return <LoadingBlock />;
+  if (!friends) return <SocialLoading />;
   if (!friends.length)
     return (
       <div className="empty-state">
@@ -115,7 +122,7 @@ function FriendsTab() {
 
 function RequestsTab() {
   const social = useOnlineStore(useShallow((s) => ({ incoming: s.social?.incoming ?? null, outgoing: s.social?.outgoing ?? [] })));
-  if (!social.incoming) return <LoadingBlock />;
+  if (!social.incoming) return <SocialLoading />;
   return (
     <>
       <h3 className="section-title">Eingegangen</h3>
@@ -221,7 +228,10 @@ function HereTab() {
     return (
       <div className="empty-state">
         <Icon id="globe" size={44} />
-        <p>Du bist gerade in keiner Online-Welt. Multiplayer startet automatisch im Spiel (Einstellungen → Konto → Multiplayer).</p>
+        <p>Du bist gerade in keiner Online-Welt. Mit aktiviertem Multiplayer verbindest du dich automatisch.</p>
+        <Button size="sm" icon="globe" onClick={() => useUiStore.getState().openPanel({ id: 'account', tab: 'cloud' })}>
+          Multiplayer-Einstellungen
+        </Button>
       </div>
     );
   return (
@@ -355,7 +365,7 @@ function ChallengesTab() {
 
 function BlockedTab() {
   const blocked = useOnlineStore((s) => s.social?.blocked ?? null);
-  if (!blocked) return <LoadingBlock />;
+  if (!blocked) return <SocialLoading />;
   if (!blocked.length) return <p className="muted small">Du hast niemanden blockiert.</p>;
   return (
     <ul className="player-list">
@@ -406,9 +416,13 @@ export function SocialPanel({ tab: initial }: { tab?: string }) {
       icon="friends"
       wide
       subtitle={
-        <button type="button" className="link-btn" onClick={() => useUiStore.getState().openPanel({ id: 'notifications' })}>
-          <Icon id="bell" size={14} /> Benachrichtigungen{counts.unread ? ` (${counts.unread})` : ''}
-        </button>
+        ready ? (
+          <button type="button" className="link-btn" onClick={() => useUiStore.getState().openPanel({ id: 'notifications' })}>
+            <Icon id="bell" size={14} /> Benachrichtigungen{counts.unread ? ` (${counts.unread})` : ''}
+          </button>
+        ) : (
+          'Freunde, Anfragen, Challenges'
+        )
       }
     >
       <OnlineGate feature="Freunde & Social">

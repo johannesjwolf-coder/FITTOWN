@@ -14,6 +14,18 @@ import { StatsPanel } from '../stats/StatsPanel';
 import { TrainingPanel } from '../training/TrainingPanel';
 import { WardrobePanel } from '../wardrobe/WardrobePanel';
 import { WorldMapPanel } from '../map/WorldMapPanel';
+import { AccountPanel } from '../account/AccountPanel';
+import { ActivityPanel } from '../activity/ActivityPanel';
+import { CareerPanel } from '../career/CareerPanel';
+import { ClubsPanel } from '../clubs/ClubsPanel';
+import { CollectionPanel } from '../collection/CollectionPanel';
+import { CommunityPanel } from '../community/CommunityPanel';
+import { EventsPanel } from '../events/EventsPanel';
+import { LeaderboardsPanel } from '../leaderboards/LeaderboardsPanel';
+import { NotificationsPanel } from '../notifications/NotificationsPanel';
+import { PlayerProfilePanel } from '../player/PlayerProfilePanel';
+import { SeasonPanel } from '../season/SeasonPanel';
+import { SocialPanel } from '../social/SocialPanel';
 
 /**
  * Rendert das aktive Panel. Während eines Minigames bleibt es gemountet, aber unsichtbar
@@ -69,6 +81,43 @@ export function PanelHost() {
       break;
     case 'worldmap':
       content = <WorldMapPanel />;
+      break;
+    // 2.0 – Online & Karriere
+    case 'account':
+      content = <AccountPanel key={panel.tab ?? 'default'} tab={panel.tab} />;
+      break;
+    case 'social':
+      content = <SocialPanel key={panel.tab ?? 'default'} tab={panel.tab} />;
+      break;
+    case 'notifications':
+      content = <NotificationsPanel />;
+      break;
+    case 'playerProfile':
+      content = <PlayerProfilePanel key={panel.playerId ?? 'none'} playerId={panel.playerId} />;
+      break;
+    case 'leaderboards':
+      content = <LeaderboardsPanel />;
+      break;
+    case 'career':
+      content = <CareerPanel />;
+      break;
+    case 'collection':
+      content = <CollectionPanel />;
+      break;
+    case 'season':
+      content = <SeasonPanel key={panel.tab ?? 'default'} tab={panel.tab} />;
+      break;
+    case 'events':
+      content = <EventsPanel key={panel.eventId ?? 'none'} eventId={panel.eventId} />;
+      break;
+    case 'clubs':
+      content = <ClubsPanel key={panel.clubId ?? 'none'} clubId={panel.clubId} />;
+      break;
+    case 'community':
+      content = <CommunityPanel />;
+      break;
+    case 'activity':
+      content = <ActivityPanel key={panel.activityId ?? 'none'} activityId={panel.activityId} />;
       break;
   }
   return <div className={`panel-host ${minigame ? 'panel-hidden' : ''}`}>{content}</div>;

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { touchInput } from '../game/systems/inputState';
 import { useUiStore } from '../stores/uiStore';
+import { audio } from '../services/audioService';
+import { Icon } from './Icon';
 
 const RADIUS = 52;
 
@@ -87,6 +89,17 @@ export function TouchControls() {
       >
         <span className="interact-key">E</span>
         <span className="interact-label">{prompt ? prompt.verb : 'Aktion'}</span>
+      </button>
+      <button
+        type="button"
+        className="touch-emote-btn"
+        aria-label="Emotes"
+        onClick={() => {
+          audio.play('click');
+          useUiStore.getState().setEmoteWheel(true);
+        }}
+      >
+        <Icon id="emote" size={26} />
       </button>
     </div>
   );

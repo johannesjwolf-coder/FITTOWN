@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
+import { AccountChip } from '../../components/AccountChip';
 import { Button } from '../../components/Button';
+import { CloudConflictModal } from '../../components/CloudConflictModal';
 import { useSavePeek } from '../../hooks/useSavePeek';
 import { audio } from '../../services/audioService';
 import { saveService } from '../../services/saveService';
 import { useGameStore } from '../../stores/gameStore';
+import { useOnlineStore } from '../../stores/onlineStore';
 import { useUiStore } from '../../stores/uiStore';
 import { weekdayOf } from '../../utils/format';
+import { AccountPanel } from '../account/AccountPanel';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import { Credits } from './Credits';
 import { MenuBackground } from './MenuBackground';
@@ -22,6 +26,13 @@ export function MainMenu() {
   useEffect(() => {
     audio.setMood('menu');
   }, []);
+
+  // Cloud-Abgleich (Konflikt gelöst / Cloud-Stand übernommen) → Spielstand-Vorschau aktualisieren
+  const cloudKey = useOnlineStore((s) => `${s.cloud.conflict ? 1 : 0}:${s.cloud.lastSyncAt ?? 0}`);
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudKey]);
 
   const startNew = () => {
     const go = () => {
@@ -89,8 +100,11 @@ export function MainMenu() {
           </div>
         </nav>
       </div>
+      <AccountChip />
       <div className="menu-version">v{__APP_VERSION__}</div>
       {panel?.id === 'settings' && <SettingsPanel inGame={false} onSaveChanged={refresh} />}
+      {panel?.id === 'account' && <AccountPanel key={panel.tab ?? 'default'} tab={panel.tab} />}
+      <CloudConflictModal />
       {credits && <Credits onClose={() => setCredits(false)} />}
     </div>
   );

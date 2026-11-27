@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Bar } from '../../components/Bar';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
@@ -7,6 +8,9 @@ import { EXERCISE_MAP, MUSCLE_LABELS, SKILL_LABELS } from '../../data/exercises'
 import { useFullGame } from '../../hooks/useGameState';
 import { audio } from '../../services/audioService';
 import { useGameStore } from '../../stores/gameStore';
+import { useOnlineStore } from '../../stores/onlineStore';
+import { createActivity, startActivity } from '../../online/social';
+import { ActivityInvite } from '../activity/ActivityPanel';
 import { useUiStore } from '../../stores/uiStore';
 import { NEED_IDS, NEED_LABELS } from '../../systems/needs';
 import { diminishingMultiplier, isLoadUnlocked, setCosts } from '../../systems/training';
@@ -69,6 +73,71 @@ function OutcomeCard({ outcome, unit, repsPerSet, endurance }: { outcome: SetOut
         </ul>
       )}
       {outcome.notes.length > 0 && <p className="muted small">{outcome.notes.join(' · ')}</p>}
+    </div>
+  );
+}
+
+/** Online-Box: verifizierte Wertung des letzten Satzes und gemeinsames Training. */
+function TrainOnline({ exerciseId }: { exerciseId: string }) {
+  const { status, inRoom, lastVerified, activity, me } = useOnlineStore(
+    useShallow((s) => ({ status: s.status, inRoom: Boolean(s.room), lastVerified: s.lastVerified, activity: s.activity, me: s.user?.id ?? '' })),
+  );
+  const [busy, setBusy] = useState(false);
+  if (status !== 'ready') return null;
+  const recent = lastVerified && Date.now() - lastVerified.at < 10 * 60_000 ? lastVerified : null;
+  const shared = activity && activity.kind === 'training' && (activity.status === 'lobby' || activity.status === 'running') ? activity : null;
+  const counts = shared && (!shared.params.exercise_id || shared.params.exercise_id === exerciseId);
+  const openActivity = () => useUiStore.getState().openPanel({ id: 'activity', activityId: shared?.id });
+  return (
+    <div className="train-online">
+      <h3>
+        <Icon id="friends" size={18} /> Gemeinsam trainieren
+      </h3>
+      {shared ? (
+        <>
+          <div>
+            {shared.status === 'lobby' ? 'Lobby' : 'Läuft'} · {shared.participants.length} dabei · Team {Math.min(shared.group_progress, shared.group_target)}/{shared.group_target} Sätze
+          </div>
+          {!counts && <div className="muted small">Diese Übung zählt nicht – gewählt ist {EXERCISE_MAP[shared.params.exercise_id!]?.name ?? 'eine andere Übung'}.</div>}
+          {shared.status === 'lobby' && shared.host_id === me && (
+            <Button size="sm" variant="primary" icon="star" disabled={busy} onClick={async () => (setBusy(true), await startActivity(), setBusy(false))}>
+              Jetzt starten
+            </Button>
+          )}
+          {shared.status === 'lobby' && shared.host_id !== me && <div className="muted small">Wartet auf den Start durch den Gastgeber.</div>}
+          <ActivityInvite activity={shared} compact />
+          <Button size="sm" variant="ghost" onClick={openActivity}>
+            Details
+          </Button>
+        </>
+      ) : inRoom ? (
+        <>
+          <div className="muted small">Lade Freunde ein – eure Sätze zählen für ein gemeinsames Ziel.</div>
+          <Button
+            size="sm"
+            icon="friends"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const a = await createActivity('training', { exercise_id: exerciseId, target_sets: 4 });
+              setBusy(false);
+              if (a) useUiStore.getState().toast('Gemeinsames Training erstellt – lade Freunde ein!', 'success', 'friends');
+            }}
+          >
+            Gemeinsam trainieren
+          </Button>
+        </>
+      ) : (
+        <div className="muted small">Mit Multiplayer (Konto → Cloud & Multiplayer) kannst du hier zusammen mit Freunden trainieren.</div>
+      )}
+      {recent && (
+        <div className={`verified-line ${recent.verified ? 'verified-ok' : 'verified-no'}`}>
+          <Icon id={recent.verified ? 'check' : 'lock'} size={14} />
+          {recent.verified
+            ? `Letzter Satz verifiziert: +${recent.xp} Ranglisten-XP${recent.seasonPoints ? ` · +${recent.seasonPoints} Saisonpunkte` : ''}`
+            : `Letzter Satz nicht gewertet${recent.reason ? ` (${recent.reason})` : ''} – lokal zählt er trotzdem.`}
+        </div>
+      )}
     </div>
   );
 }
@@ -222,6 +291,7 @@ export function TrainingPanel({ exerciseId }: { exerciseId: string }) {
               {endurance && stats.bestDistance ? ` · ${stats.bestDistance} m` : ''} · {stats.totalSets} {stats.totalSets === 1 ? 'Satz' : 'Sätze'} gesamt
             </p>
           )}
+          <TrainOnline exerciseId={ex.id} />
         </aside>
       </div>
     </Panel>

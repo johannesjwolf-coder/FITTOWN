@@ -11,12 +11,17 @@ import { SleepSummary } from '../overlays/SleepSummary';
 import { Tutorial } from '../overlays/Tutorial';
 import { PanelHost } from './PanelHost';
 import { Minimap } from '../map/Minimap';
+import { CloudConflictModal } from '../../components/CloudConflictModal';
+import { EmoteWheel } from '../../components/EmoteWheel';
+import { PlayerMenu } from '../../components/PlayerMenu';
+import { RankUpOverlay } from '../../components/RankUpOverlay';
+import { SocialDialogs } from '../social/SocialDialogs';
 
 /** Spielbildschirm: Phaser-Welt + UI-Overlays. */
 export function GameScreen() {
   const hasGame = useGameStore((s) => s.game !== null);
   const minigame = useUiStore((s) => Boolean(s.minigame));
-  const blocking = useUiStore((s) => Boolean(s.panel || s.dialog || s.levelUp || s.sleepSummary || s.tutorialOpen));
+  const blocking = useUiStore((s) => Boolean(s.panel || s.dialog || s.levelUp || s.sleepSummary || s.tutorialOpen || s.rankUp));
   const touch = useShowTouchControls();
 
   useEffect(() => {
@@ -35,9 +40,14 @@ export function GameScreen() {
         {!minigame && !blocking && touch && <TouchControls />}
         <PanelHost />
         {!minigame && <DialogBox />}
+        {!minigame && <PlayerMenu />}
+        {!minigame && <EmoteWheel />}
         <LevelUpOverlay />
+        <RankUpOverlay />
         <SleepSummary />
         <Tutorial />
+        <SocialDialogs />
+        <CloudConflictModal />
       </div>
     </div>
   );

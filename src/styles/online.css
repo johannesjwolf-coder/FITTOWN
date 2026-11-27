@@ -540,7 +540,7 @@ textarea.text-input {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  width: 300px;
+  width: 380px;
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 80px);
   padding: 10px;
@@ -579,6 +579,8 @@ textarea.text-input {
 .hud-more-item span {
   flex: 1;
   min-width: 0;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 .hud-more-item kbd {
   padding: 0 4px;
@@ -1966,6 +1968,34 @@ textarea.text-input {
     top: -7px;
   }
   .hud-more {
-    width: 270px;
+    width: 300px;
   }
+  .hud-more-item kbd {
+    display: none;
+  }
+}
+.has-touch .hud-more-item kbd {
+  display: none;
+}
+
+/* Touch: Emote-Knopf neben dem Aktionsknopf */
+.touch-emote-btn {
+  position: absolute;
+  right: calc(var(--safe-right) + 132px);
+  bottom: calc(var(--safe-bottom) + 40px);
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--paper-2);
+  box-shadow: var(--highlight), 0 4px 0 rgba(43, 36, 51, 0.7);
+  pointer-events: auto;
+  touch-action: manipulation;
+  opacity: 0.85;
+}
+.touch-emote-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(43, 36, 51, 0.7);
 }
